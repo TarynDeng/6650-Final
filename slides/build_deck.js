@@ -1,17 +1,18 @@
-// Builds slides/6650_final_presentation.pptx from slides/deck_data.json.
+// Builds the generated draft, slides/6650_draft_generated.pptx, from slides/deck_data.json.
+// The deck we present, slides/6650_final_presentation.pptx, is edited by hand.
 //
 //   python slides/export_deck_data.py        # results/ -> deck_data.json
 //   cd slides && npm install && npm run build
 //
 // Every number on the slides comes from deck_data.json. Rebuilding overwrites
-// manual edits to the .pptx (see slides/README.md).
+// the draft only, never the final deck (see slides/README.md).
 
 const fs = require("fs");
 const path = require("path");
 const L = require("./deck_layout");
 
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, "deck_data.json"), "utf8"));
-const OUT = path.join(__dirname, "6650_final_presentation.pptx");
+const OUT = path.join(__dirname, "6650_draft_generated.pptx");
 const pres = L.newPresentation();
 const { C, oid, text, card, stat, bullets } = L.helpers(pres);
 const { H, M, MUTED, METHOD_COLORS, CHART_TEXT } = L;

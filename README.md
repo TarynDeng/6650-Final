@@ -13,7 +13,7 @@ We train three RL algorithms (Q-learning, SARSA, DQN) to trade a single stock on
 | **Status** | The full pipeline works: data, environment, all three algorithms, both ensembles, evaluation, tables and figures. The tests, the linter and a short run of all three phases run automatically on pushes to `main` and on every pull request. |
 | **Still to do** | Team review of the [placeholder decisions](#8-decisions-and-their-status), finishing the slides, writing the paper |
 | **Full proposal** | [`docs/proposal.md`](docs/proposal.md) (the original plan, with notes on what was implemented) |
-| **Slides (draft)** | [`slides/6650_final_presentation.pptx`](slides/6650_final_presentation.pptx), plan in [`docs/presentation.md`](docs/presentation.md) |
+| **Slides** | [`slides/6650_final_presentation.pptx`](slides/6650_final_presentation.pptx) (the deck we present), plan in [`docs/presentation.md`](docs/presentation.md) |
 | **Paper (LaTeX)** | [`paper/main.tex`](paper/main.tex) |
 
 ## Contents

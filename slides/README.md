@@ -1,18 +1,21 @@
 # Slides
 
-`6650_final_presentation.pptx` is the **draft** deck for the December 2 presentation (15 slides, about 13 minutes plus questions). It opens in PowerPoint, Keynote and Google Slides, and every slide has speaker notes. The slide-by-slide plan, with an Owner column for splitting the talk, is in [`docs/presentation.md`](../docs/presentation.md).
+| File | What it is |
+|---|---|
+| `6650_final_presentation.pptx` | **The deck we present on December 2.** Restyled by hand from the generated draft (16 slides). It has no speaker notes. |
+| `6650_draft_generated.pptx` | The draft generated from the committed results (15 slides). Same content as the final deck, with speaker notes on every slide. |
 
-**Before presenting:** add the team names on slide 1 and decide who presents which slides.
+The slide-by-slide plan, with an Owner column for splitting the talk, is in [`docs/presentation.md`](../docs/presentation.md).
 
-## How it is built
+**Edit only `6650_final_presentation.pptx` by hand.** If a number changes, update that deck by hand as well; the scripts below only rebuild the draft.
 
-Every number and chart comes from the committed results; nothing is typed in by hand:
+## How the draft is built
+
+Every number and chart in the draft comes from the committed results; nothing is typed in by hand:
 
 ```bash
 python slides/export_deck_data.py            # results/ -> slides/deck_data.json
-cd slides && npm install && npm run build    # deck_data.json -> 6650_final_presentation.pptx
+cd slides && npm install && npm run build    # deck_data.json -> 6650_draft_generated.pptx
 ```
 
-`build_deck.js` holds the introduction and method slides, `deck_results.js` the results and closing slides, and `deck_layout.js` the theme, layouts and shared helpers.
-
-**Rebuilding overwrites manual edits to the .pptx.** Once the team starts editing the slides by hand, either stop rebuilding or make the change in the scripts instead.
+`build_deck.js` holds the introduction and method slides, `deck_results.js` the results and closing slides, and `deck_layout.js` the theme, layouts and shared helpers. Rebuilding overwrites `6650_draft_generated.pptx` only, never the final deck.

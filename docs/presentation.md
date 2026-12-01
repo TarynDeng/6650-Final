@@ -2,7 +2,7 @@
 
 **Length:** 10–15 minutes. **Date:** December 2.
 
-**Draft deck:** [`slides/6650_final_presentation.pptx`](../slides/6650_final_presentation.pptx) (PowerPoint; how it is built is in [`slides/README.md`](../slides/README.md)). Every slide has speaker notes. Timings below are a suggestion for a ~13-minute talk with time for questions; fill in the **Owner** column to split the talk between the four of us.
+**Deck:** [`slides/6650_final_presentation.pptx`](../slides/6650_final_presentation.pptx) (PowerPoint, the version we present). It is the restyled version of the generated draft [`slides/6650_draft_generated.pptx`](../slides/6650_draft_generated.pptx), which has speaker notes on every slide; see [`slides/README.md`](../slides/README.md). Timings below are a suggestion for a ~13-minute talk with time for questions; fill in the **Owner** column to split the talk between the four of us.
 
 | # | Slide | Message | Time | Owner |
 |---|-------|---------|------|-------|
