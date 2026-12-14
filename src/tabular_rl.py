@@ -16,7 +16,7 @@ All agents in this project share one interface, used by ``src/training.py``
 and ``src/evaluation.py``:
 
     act(obs, explore)                         -> action
-    update(obs, action, reward, next_obs, next_action, terminated)
+    update(obs, action, reward, next_obs, next_action, terminated, truncated)
     set_epsilon(epsilon)
     snapshot() / restore(snapshot)            # copy of the learned values
     save(path) / load(path)
@@ -132,7 +132,8 @@ class QLearningAgent(_TabularAgent):
 
     name = "qlearning"
 
-    def update(self, obs, action, reward, next_obs, next_action, terminated) -> None:
+    def update(self, obs, action, reward, next_obs, next_action, terminated,
+               truncated: bool = False) -> None:
         bootstrap = 0.0 if terminated else self.gamma * self.q[self.disc.transform(next_obs)].max()
         self._td_update(obs, action, reward + bootstrap)
 
@@ -142,7 +143,8 @@ class SarsaAgent(_TabularAgent):
 
     name = "sarsa"
 
-    def update(self, obs, action, reward, next_obs, next_action, terminated) -> None:
+    def update(self, obs, action, reward, next_obs, next_action, terminated,
+               truncated: bool = False) -> None:
         bootstrap = 0.0
         if not terminated:
             bootstrap = self.gamma * self.q[self.disc.transform(next_obs), next_action]

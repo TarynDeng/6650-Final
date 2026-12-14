@@ -135,7 +135,8 @@ class DQNAgent:
             return int(self.rng.integers(N_ACTIONS))
         return int(np.argmax(self.q_values(obs)))
 
-    def update(self, obs, action, reward, next_obs, next_action, terminated) -> None:
+    def update(self, obs, action, reward, next_obs, next_action, terminated,
+               truncated: bool = False) -> None:
         """Store the transition, then take one gradient step once warmed up."""
         self.buffer.push(self.standardizer.transform(obs), action, reward,
                          self.standardizer.transform(next_obs), terminated)

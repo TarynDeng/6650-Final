@@ -73,7 +73,7 @@ def _run_episode(agent, env, seed: int, progress: _Progress, validate, eval_ever
         # window ends, because the window end is a time limit, not a real
         # termination. Q-learning and DQN ignore it.
         next_action = agent.act(next_obs, explore=True)
-        agent.update(obs, action, reward, next_obs, next_action, terminated)
+        agent.update(obs, action, reward, next_obs, next_action, terminated, truncated)
         obs, action = next_obs, next_action
         if validate is not None and progress.step % eval_every == 0:
             validate(progress)

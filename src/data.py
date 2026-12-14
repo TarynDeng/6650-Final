@@ -115,6 +115,8 @@ def compute_market_features(df: pd.DataFrame) -> pd.DataFrame:
     are dropped.
     """
     out = pd.DataFrame(index=df.index)
+    if "Open" in df:  # needed only when orders fill at the next open
+        out["Open"] = df["Open"].astype(float)
     out["Close"] = df["Close"].astype(float)
     log_close = np.log(out["Close"])
     out["ret5"] = log_close - log_close.shift(5)

@@ -43,8 +43,10 @@ class EnvConfig:
     # inside the training period, matching the 12-month test windows.
     train_episode_len: int = 252
     # Timing rule: the agent observes features computed from closes up to and
-    # including day t, the order fills at day t's close, and the portfolio is
-    # marked to market at day t+1's close. No future data is used.
+    # including day t; the order fills at day t's close ("close", the original
+    # single-split experiment) or at day t+1's open ("open", the walk-forward
+    # experiments); the portfolio is marked to market at day t+1's close.
+    fill_price: str = "close"
 
 
 @dataclass(frozen=True)

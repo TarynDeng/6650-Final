@@ -113,7 +113,8 @@ def test_training_loop_treats_window_end_as_time_limit():
     log = train_agent(agent, TradingEnv(df, episode_len=20), total_steps=50, eps_start=1.0,
                       eps_end=0.05, eps_decay_frac=0.5, seed=0)
     assert len(agent.calls) == 50
-    assert not any(call[-1] for call in agent.calls)  # terminated is never True
+    assert not any(call[5] for call in agent.calls)  # terminated is never True
+    assert sum(call[6] for call in agent.calls) == 2  # truncated at each 19-step window end
     assert all(call[4] is not None for call in agent.calls)  # SARSA always gets a next action
     episodes = log.dropna(subset=["train_return"])
     assert list(episodes["complete"]) == [True, True, False]  # 19 + 19 + 12 steps

@@ -13,8 +13,9 @@ Rules the implementation respects:
       ``r_t = ln(V_{t+1} / V_t)``, so the rewards of an episode sum to
       ``ln(V_T / V_0)`` with fees included.
     * Timing: the observation at day t uses closes up to and including day t,
-      the order fills at day t's close, and the portfolio is marked to market
-      at day t+1's close. No action uses future information.
+      the order fills at day t's close (``fill_price="close"``) or at day
+      t+1's open (``fill_price="open"``), and the portfolio is marked to
+      market at day t+1's close. No action uses future information.
 """
 
 from __future__ import annotations
@@ -84,6 +85,13 @@ class TradingEnv(gym.Env):
         self.episode_len = episode_len
         self.dates = features.index
         self.close = features["Close"].to_numpy(dtype=np.float64)
+        if cfg.fill_price not in ("close", "open"):
+            raise ValueError(f"fill_price must be 'close' or 'open', not {cfg.fill_price!r}")
+        if cfg.fill_price == "open" and "Open" not in features:
+            raise ValueError("fill_price='open' needs an Open column in the features")
+        self.fill = (features["Open"] if cfg.fill_price == "open" else features["Close"]).to_numpy(
+            dtype=np.float64)
+        self.fill_offset = 1 if cfg.fill_price == "open" else 0
         self.market = features[MARKET_FEATURES].to_numpy(dtype=np.float32)
         self.action_space = gym.spaces.Discrete(N_ACTIONS)
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(len(OBS_NAMES),),
@@ -101,7 +109,7 @@ class TradingEnv(gym.Env):
         pos = self.shares * self.close[self._t] / value if value > 0 else 0.0
         return np.append(self.market[self._t], np.float32(pos)).astype(np.float32)
 
-    def _info(self, fee: float = 0.0, traded_shares: float = 0.0) -> dict:
+    def _info(self, fee: float = 0.0, traded_shares: float = 0.0, traded_value: float = 0.0) -> dict:
         return {
             "date": self.dates[self._t],
             "portfolio_value": self.portfolio_value(),
@@ -110,6 +118,7 @@ class TradingEnv(gym.Env):
             "price": self.close[self._t],
             "fee": fee,
             "traded_shares": traded_shares,
+            "traded_value": traded_value,
         }
 
     def _execute(self, action: int, price: float) -> tuple[float, float]:
@@ -158,9 +167,10 @@ class TradingEnv(gym.Env):
         if self._t >= self._end:
             raise RuntimeError("Episode is over; call reset()")
         value_before = self.portfolio_value()  # marked at day t's close
-        fee, traded = self._execute(action, self.close[self._t])
+        price = self.fill[self._t + self.fill_offset]  # day t's close or day t+1's open
+        fee, traded = self._execute(action, price)
         self._t += 1
         value_after = self.portfolio_value()  # marked at day t+1's close
         reward = float(np.log(value_after / value_before))
         truncated = self._t >= self._end
-        return self._obs(), reward, False, truncated, self._info(fee, traded)
+        return self._obs(), reward, False, truncated, self._info(fee, traded, abs(traded) * price)

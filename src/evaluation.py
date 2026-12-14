@@ -57,7 +57,7 @@ def run_policy(env, policy, seed: int = 0) -> dict:
     """
     obs, info = env.reset(seed=seed)
     dates, values, actions, positions = [info["date"]], [info["portfolio_value"]], [], []
-    fees, n_trades, done = 0.0, 0, False
+    fees, traded_value, n_trades, done = 0.0, 0.0, 0, False
     while not done:
         a = int(policy(obs))
         obs, _, terminated, truncated, info = env.step(a)
@@ -66,6 +66,7 @@ def run_policy(env, policy, seed: int = 0) -> dict:
         values.append(info["portfolio_value"])
         positions.append(info["shares"] * info["price"] / info["portfolio_value"])
         fees += info["fee"]
+        traded_value += info.get("traded_value", 0.0)
         n_trades += int(info["traded_shares"] != 0)
         done = terminated or truncated
     loss = terminal_loss(values)
@@ -73,6 +74,7 @@ def run_policy(env, policy, seed: int = 0) -> dict:
         "dates": pd.DatetimeIndex(dates), "values": np.asarray(values), "actions": np.asarray(actions),
         "terminal_return": terminal_return(values), "terminal_loss": loss,
         "loss_category": loss_category(loss), "n_trades": n_trades, "total_fees": fees,
+        "traded_value": traded_value,
         "avg_position": float(np.mean(positions)),
         "action_freq": np.bincount(actions, minlength=N_ACTIONS) / max(len(actions), 1),
     }
