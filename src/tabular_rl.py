@@ -45,7 +45,10 @@ class StateDiscretizer:
     ``n_position_levels`` evenly spaced levels.
     """
 
-    def __init__(self, n_bins=(3, 3, 3), n_position_levels=5):
+    def __init__(self, n_bins=(3, 3, 3), n_position_levels=5, feature_names=None):
+        self.feature_names = list(feature_names or MARKET_FEATURES)
+        if len(n_bins) != len(self.feature_names):
+            raise ValueError("one bin count per market feature")
         self.n_bins = tuple(n_bins)
         self.n_position_levels = n_position_levels
         self.edges: list[np.ndarray] | None = None
@@ -56,7 +59,7 @@ class StateDiscretizer:
 
     def fit(self, train_features: pd.DataFrame) -> StateDiscretizer:
         self.edges = []
-        for name, n in zip(MARKET_FEATURES, self.n_bins, strict=True):
+        for name, n in zip(self.feature_names, self.n_bins, strict=True):
             qs = np.linspace(0, 1, n + 1)[1:-1]  # interior quantiles
             self.edges.append(np.quantile(train_features[name].to_numpy(), qs))
         return self
@@ -65,7 +68,7 @@ class StateDiscretizer:
         if self.edges is None:
             raise RuntimeError("Call fit() on the training split first")
         idx = [int(np.searchsorted(e, obs[i], side="right")) for i, e in enumerate(self.edges)]
-        pos = float(np.clip(obs[len(MARKET_FEATURES)], 0.0, 1.0))
+        pos = float(np.clip(obs[len(self.feature_names)], 0.0, 1.0))
         idx.append(int(round(pos * (self.n_position_levels - 1))))
         return int(np.ravel_multi_index(idx, self.n_bins + (self.n_position_levels,)))
 

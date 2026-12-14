@@ -62,6 +62,9 @@ class TradingEnv(gym.Env):
         DataFrame indexed by date with ``Close`` and the market features.
     cfg:
         Environment settings (initial cash, fee rate, share rounding).
+    feature_names:
+        Market feature columns in the observation (default ``MARKET_FEATURES``;
+        the extension's ablation adds market-context features).
     episode_len:
         If given, each ``reset`` starts at a random day and the episode lasts
         ``episode_len`` trading days (used for training). If ``None``, the
@@ -76,7 +79,7 @@ class TradingEnv(gym.Env):
     metadata = {"render_modes": []}
 
     def __init__(self, features: pd.DataFrame, cfg: EnvConfig | None = None,
-                 episode_len: int | None = None):
+                 episode_len: int | None = None, feature_names=None):
         super().__init__()
         cfg = cfg or EnvConfig()
         if episode_len is not None and episode_len > len(features):
@@ -92,9 +95,10 @@ class TradingEnv(gym.Env):
         self.fill = (features["Open"] if cfg.fill_price == "open" else features["Close"]).to_numpy(
             dtype=np.float64)
         self.fill_offset = 1 if cfg.fill_price == "open" else 0
-        self.market = features[MARKET_FEATURES].to_numpy(dtype=np.float32)
+        self.feature_names = list(feature_names or MARKET_FEATURES)
+        self.market = features[self.feature_names].to_numpy(dtype=np.float32)
         self.action_space = gym.spaces.Discrete(N_ACTIONS)
-        self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(len(OBS_NAMES),),
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(len(self.feature_names) + 1,),
                                                 dtype=np.float32)
         self._t = self._end = 0
         self.cash = self.shares = 0.0

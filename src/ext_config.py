@@ -77,6 +77,21 @@ class MultiStockConfig:
 
 
 @dataclass(frozen=True)
+class FeatureConfig:
+    # Ablation (brief Section 6), run after the core experiments. "original"
+    # is the presented state; "extended" adds market context, each known at
+    # day t's close: SPY's 20-day log return, log VIX level, log of volume
+    # over its 20-day mean, and the MA5/MA20 gap (MA5 / MA20 - 1).
+    original: tuple[str, ...] = ("ret5", "ret20", "vol20")
+    extended: tuple[str, ...] = ("ret5", "ret20", "vol20", "mkt_ret20", "vix", "rel_volume", "ma_gap")
+    # Tabular bins: 3 per original feature, 2 (above / below the training
+    # median) per added feature, so the table grows from 135 to 2,160 states
+    # instead of 10,935 with 3 bins each.
+    original_bins: tuple[int, ...] = (3, 3, 3)
+    extended_bins: tuple[int, ...] = (3, 3, 3, 2, 2, 2, 2)
+
+
+@dataclass(frozen=True)
 class ExtensionConfig:
     env: EnvConfig = field(default_factory=lambda: EnvConfig(fill_price="open"))
     tabular: TabularConfig = field(default_factory=TabularConfig)
@@ -88,3 +103,10 @@ class ExtensionConfig:
     universe: UniverseConfig = field(default_factory=UniverseConfig)
     baselines: BaselineConfig = field(default_factory=BaselineConfig)
     multistock: MultiStockConfig = field(default_factory=MultiStockConfig)
+    features: FeatureConfig = field(default_factory=FeatureConfig)
+
+    def feature_names(self, feature_set: str) -> list[str]:
+        return list(getattr(self.features, feature_set))
+
+    def feature_bins(self, feature_set: str) -> tuple[int, ...]:
+        return getattr(self.features, f"{feature_set}_bins")

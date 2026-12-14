@@ -31,7 +31,7 @@ import torch
 import torch.nn as nn
 
 from .deep_rl import Standardizer
-from .environment import N_ACTIONS, OBS_NAMES
+from .environment import N_ACTIONS
 from .ext_config import PPOConfig
 
 
@@ -99,7 +99,7 @@ class PPOAgent:
         self.rng = np.random.default_rng(seed)
         if seed is not None:
             torch.manual_seed(seed)
-        self.net = ActorCritic(len(OBS_NAMES), N_ACTIONS, self.cfg.hidden_sizes)
+        self.net = ActorCritic(standardizer.obs_dim, N_ACTIONS, self.cfg.hidden_sizes)
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr, eps=1e-5)
         self.rollout = _Rollout()
 

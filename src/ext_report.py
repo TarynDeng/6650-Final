@@ -105,6 +105,26 @@ def rq3(exp2: dict, train: list, unseen: list) -> dict:
             "seen_vs_unseen": pd.DataFrame(gaps)}
 
 
+def ablation(root: Path, train: list, unseen: list) -> dict | None:
+    """Extended minus original features, per experiment, algorithm and stock group."""
+    rows = []
+    for base in ("exp1", "exp2_per_model", "exp2_total"):
+        ext = load_exp(root, f"{base}_extended")
+        orig = load_exp(root, base, baselines_from="exp1")
+        if ext is None or orig is None:
+            continue
+        for group, tickers in (("seen", train), ("unseen", unseen)):
+            sy_e = stock_years(ext[ext["eval_ticker"].isin(tickers)])
+            sy_o = stock_years(orig[orig["eval_ticker"].isin(tickers)])
+            for algo in ALGOS:
+                e, o = sy_e[sy_e["method"] == algo], sy_o[sy_o["method"] == algo]
+                if len(e) and len(o):
+                    for metric in ("terminal_return", "sharpe"):
+                        rows.append({"experiment": base, "stocks": group,
+                                     **paired(e, o, f"{algo} extended", f"{algo} original", metric)})
+    return {"extended_minus_original": pd.DataFrame(rows)} if rows else None
+
+
 def _write(tables: dict, prefix: str, out: Path, lines: list) -> None:
     for name, t in tables.items():
         t.to_csv(out / f"{prefix}_{name}.csv", index=False)
@@ -134,6 +154,8 @@ def run_report(results_dir: str) -> None:
         if exp2:
             _write(rq2(exp1, exp2, train), "rq2", out, lines)
             _write(rq3(exp2, train, unseen), "rq3", out, lines)
+        if (abl := ablation(root, train, unseen)) is not None:
+            _write(abl, "ablation", out, lines)
         from .ext_plots import make_figures
         make_figures(root, exp1, exp2, train, unseen, out / "figures")
     (out / "summary.md").write_text("\n".join(lines))

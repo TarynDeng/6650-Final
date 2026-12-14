@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .data import compute_market_features, load_price_data
+from .data import REPO_ROOT, compute_market_features, load_price_data
 from .ext_config import BaselineConfig, WalkForwardConfig
 
 
@@ -30,12 +30,38 @@ def add_ma_signal(features: pd.DataFrame, prices: pd.DataFrame, cfg: BaselineCon
     return out
 
 
+MARKET_DIR = REPO_ROOT / "data" / "market"
+
+
+def add_context_features(features: pd.DataFrame, prices: pd.DataFrame, wf: WalkForwardConfig,
+                         market_dir: Path = MARKET_DIR) -> pd.DataFrame:
+    """Extended features for the ablation; every value uses data up to day t's close."""
+    spy = load_price_data("SPY", wf.download_start, wf.download_end, cache_dir=market_dir)["Close"]
+    vix = load_price_data("VIX", wf.download_start, wf.download_end, cache_dir=market_dir)["Close"]
+    close, volume = prices["Close"].astype(float), prices["Volume"].astype(float)
+    out = features.copy()
+    out["mkt_ret20"] = np.log(spy / spy.shift(20)).reindex(out.index)
+    out["vix"] = np.log(vix).reindex(out.index)
+    out["rel_volume"] = np.log(volume / volume.rolling(20).mean()).reindex(out.index)
+    out["ma_gap"] = (close.rolling(5).mean() / close.rolling(20).mean() - 1.0).reindex(out.index)
+    return out
+
+
 def load_features(ticker: str, raw_dir: Path, wf: WalkForwardConfig | None = None,
-                  bl: BaselineConfig | None = None) -> pd.DataFrame:
-    """Open, Close, the three market features and the MA signal for one ticker."""
+                  bl: BaselineConfig | None = None, context: bool = False) -> pd.DataFrame:
+    """Open, Close, the three market features and the MA signal for one ticker.
+
+    With ``context=True`` the extended (ablation) features are added too.
+    """
     wf, bl = wf or WalkForwardConfig(), bl or BaselineConfig()
     prices = load_price_data(ticker, wf.download_start, wf.download_end, cache_dir=raw_dir)
-    return add_ma_signal(compute_market_features(prices), prices, bl)
+    out = add_ma_signal(compute_market_features(prices), prices, bl)
+    if context:
+        out = add_context_features(out, prices, wf)
+        inside = out.loc[out.index.year >= wf.first_train_year].drop(columns=["ma_signal"])
+        if not np.isfinite(inside.to_numpy(dtype=float)).all():
+            raise ValueError(f"{ticker}: missing extended features inside the experiment range")
+    return out
 
 
 def _years(df: pd.DataFrame, first: int, last: int) -> pd.DataFrame:

@@ -30,24 +30,29 @@ import torch
 import torch.nn as nn
 
 from .config import DQNConfig
-from .environment import MARKET_FEATURES, N_ACTIONS, OBS_NAMES
+from .environment import MARKET_FEATURES, N_ACTIONS
 
 
 class Standardizer:
     """Z-score the market features with training-split mean / std."""
 
-    def __init__(self):
+    def __init__(self, feature_names=None):
+        self.feature_names = list(feature_names or MARKET_FEATURES)
         self.mean = self.scale = None
 
+    @property
+    def obs_dim(self) -> int:
+        return len(self.feature_names) + 1  # market features + position fraction
+
     def fit(self, train_features: pd.DataFrame) -> Standardizer:
-        x = train_features[MARKET_FEATURES].to_numpy(dtype=np.float64)
+        x = train_features[self.feature_names].to_numpy(dtype=np.float64)
         self.mean, self.scale = x.mean(0), x.std(0) + 1e-8
         return self
 
     def transform(self, obs) -> np.ndarray:
         obs = np.asarray(obs, dtype=np.float32)
         out = obs.copy()
-        k = len(MARKET_FEATURES)
+        k = len(self.feature_names)
         out[..., :k] = (obs[..., :k] - self.mean) / self.scale
         return out
 
@@ -115,7 +120,7 @@ class DQNAgent:
         self.rng = np.random.default_rng(explore_seq)
         if seed is not None:
             torch.manual_seed(seed)
-        dim = len(OBS_NAMES)
+        dim = standardizer.obs_dim
         self.policy_net = QNetwork(dim, N_ACTIONS, cfg.hidden_sizes)
         self.target_net = copy.deepcopy(self.policy_net)
         self.optimizer = torch.optim.AdamW(self.policy_net.parameters(), lr=cfg.lr, amsgrad=True)

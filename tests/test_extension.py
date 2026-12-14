@@ -117,3 +117,23 @@ def test_universe_selection_skips_rejected_candidates_and_assigns_roles():
     assert x.iloc[0]["status"] == "rejected"
     assert x["role"].tolist()[1:] == ["train", "train", "unseen"]
     assert (out[out["sector"] == "Y"]["status"] == "selected").all()
+
+
+def test_extended_features_use_no_future_data(monkeypatch):
+    import src.walkforward as wf_mod
+
+    dates = pd.bdate_range("2014-10-01", "2016-06-30")
+    rng = np.random.default_rng(1)
+    px = pd.DataFrame({"Open": 100.0, "Close": 100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(dates)))),
+                       "Volume": rng.integers(1_000, 2_000, len(dates)).astype(float)}, index=dates)
+    market = px.copy()
+    monkeypatch.setattr(wf_mod, "load_price_data", lambda *a, **k: market)
+    cut = pd.Timestamp("2015-06-01")
+    from src.data import compute_market_features
+    base = wf_mod.add_context_features(compute_market_features(px), px, WalkForwardConfig())
+    changed = px.copy()
+    changed.loc[changed.index > cut, ["Close", "Volume"]] *= 3.0
+    market = changed
+    after = wf_mod.add_context_features(compute_market_features(changed), changed, WalkForwardConfig())
+    cols = ["mkt_ret20", "vix", "rel_volume", "ma_gap"]
+    pd.testing.assert_frame_equal(base.loc[:cut, cols], after.loc[:cut, cols])

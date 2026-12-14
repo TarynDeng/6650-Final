@@ -39,6 +39,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--exp", choices=("pre", "exp1", "exp2"))
     p.add_argument("--budget", choices=("per_model", "total"), help="exp2 only")
+    p.add_argument("--features", choices=("original", "extended"), default="original",
+                   help="state features (extended = ablation, after the core runs)")
     p.add_argument("--stage", choices=STAGES, required=True)
     p.add_argument("--seeds", type=int, nargs="+")
     p.add_argument("--folds", type=int, nargs="+", help="test years")
@@ -68,12 +70,13 @@ def main(argv=None) -> None:
         train = [t for t in train if t in args.tickers]
         unseen = [t for t in unseen if t in args.tickers]
     folds = args.folds or list(cfg.walkforward.test_years)
-    name = exp_name(args.exp, args.budget)
+    name = exp_name(args.exp, args.budget, args.features)
     if args.stage == "train":
         jobs = make_jobs(args.exp, train, unseen, raw_dir, cfg,
                          seeds=args.seeds if args.seeds is not None else list(cfg.train.seeds),
                          folds=folds, algos=args.algos or list(ALGOS),
-                         steps=args.steps or cfg.train.total_env_steps, budget=args.budget)
+                         steps=args.steps or cfg.train.total_env_steps, budget=args.budget,
+                         features=args.features)
         print(f"{name}: {len(jobs)} jobs, {len(train)} training stocks, {len(unseen)} unseen")
         run_jobs(jobs, str(args.results_dir), args.workers)
     elif args.stage == "baselines":

@@ -14,7 +14,7 @@ import gymnasium as gym
 import numpy as np
 
 from .config import EnvConfig
-from .environment import N_ACTIONS, OBS_NAMES, TradingEnv
+from .environment import N_ACTIONS, TradingEnv
 
 
 class MultiStockEnv(gym.Env):
@@ -22,14 +22,16 @@ class MultiStockEnv(gym.Env):
 
     metadata = {"render_modes": []}
 
-    def __init__(self, frames: dict, cfg: EnvConfig | None = None, episode_len: int = 252):
+    def __init__(self, frames: dict, cfg: EnvConfig | None = None, episode_len: int = 252,
+                 feature_names=None):
         super().__init__()
         if not frames:
             raise ValueError("need at least one training stock")
         self.tickers = list(frames)
-        self.envs = [TradingEnv(frames[t], cfg, episode_len=episode_len) for t in self.tickers]
+        self.envs = [TradingEnv(frames[t], cfg, episode_len=episode_len, feature_names=feature_names)
+                     for t in self.tickers]
         self.action_space = gym.spaces.Discrete(N_ACTIONS)
-        self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(len(OBS_NAMES),),
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=self.envs[0].observation_space.shape,
                                                 dtype=np.float32)
         self._order: list[int] = []
         self.current = 0

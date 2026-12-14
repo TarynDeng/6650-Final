@@ -82,3 +82,4 @@ results_ext/*.log
 !data/universe/
 # Extension results: per-run rows, daily paths, logs and report are committed
 !results_ext/*/runs/
+!data/market/

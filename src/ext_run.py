@@ -41,21 +41,24 @@ def exp_tickers(exp: str, universe: pd.DataFrame | None, cfg: ExtensionConfig) -
             sorted(keep.loc[keep["role"] == "unseen", "ticker"]))
 
 
-def exp_name(exp: str, budget: str | None) -> str:
-    return f"exp2_{budget}" if exp == "exp2" else exp
+def exp_name(exp: str, budget: str | None, features: str = "original") -> str:
+    """Results folder: ``exp1``, ``exp2_per_model``, ...; ablation runs get a ``_<features>`` suffix."""
+    name = f"exp2_{budget}" if exp == "exp2" else exp
+    return name if features == "original" else f"{name}_{features}"
 
 
 def make_jobs(exp: str, train: list, unseen: list, raw_dir: str, cfg: ExtensionConfig, *,
-              seeds, folds, algos, steps: int, budget: str | None = None) -> list[dict]:
+              seeds, folds, algos, steps: int, budget: str | None = None,
+              features: str = "original") -> list[dict]:
     """One job per (algorithm, training set, fold, seed)."""
-    name = exp_name(exp, budget)
+    name = exp_name(exp, budget, features)
     if exp == "exp2":
         total = steps * len(train) if budget == "total" else steps
         sets = [(train, train + unseen, total)]
     else:
         sets = [([t], [t], steps) for t in train]
     return [{"exp": name, "algo": a, "train": tr, "eval": ev, "fold": f, "seed": s, "steps": n,
-             "raw_dir": raw_dir}
+             "raw_dir": raw_dir, "features": features}
             for tr, ev, n in sets for f in folds for s in seeds for a in algos]
 
 
