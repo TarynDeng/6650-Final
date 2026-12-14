@@ -60,7 +60,7 @@ def baseline_pairs(methods) -> list:
 
 
 def rq1(df: pd.DataFrame, tickers: list, out: Path) -> dict:
-    sy = stock_years(df[df["eval_ticker"].isin(tickers) & df["seen"]])
+    sy = stock_years(df[df["eval_ticker"].isin(tickers)])
     algo_pairs = [("qlearning", "sarsa"), ("qlearning", "dqn"), ("dqn", "ppo"), ("qlearning", "ppo"),
                   ("sarsa", "ppo"), ("sarsa", "dqn")]
     tables = {"summary": summary(sy), "vs_baselines": _pairs(sy, baseline_pairs(ALGOS)),
@@ -72,10 +72,10 @@ def rq1(df: pd.DataFrame, tickers: list, out: Path) -> dict:
 
 def rq2(exp1: pd.DataFrame, exp2: dict, tickers: list) -> dict:
     """Shared model (each budget) minus stock-specific model, per algorithm."""
-    sy1 = stock_years(exp1[exp1["eval_ticker"].isin(tickers) & exp1["seen"]])
+    sy1 = stock_years(exp1[exp1["eval_ticker"].isin(tickers)])
     rows, sums = [], [summary(sy1).assign(training="stock_specific")]
     for budget, df in exp2.items():
-        sy2 = stock_years(df[df["seen"]])
+        sy2 = stock_years(df[df["eval_ticker"].isin(tickers)])  # training stocks only
         sums.append(summary(sy2).assign(training=f"shared_{budget}"))
         for algo in ALGOS:
             a, b = sy2[sy2["method"] == algo], sy1[sy1["method"] == algo]

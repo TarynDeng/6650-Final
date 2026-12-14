@@ -35,6 +35,8 @@ Not used to select: any return, volatility or trading result. The list was fixed
 - **Survivorship bias.** Yahoo Finance has no prices for companies that were acquired, merged or went bankrupt. 18 of the 48 candidates reached in the draw were rejected for this reason (for example Aetna, St Jude Medical, Precision Castparts, Hess). The sample is therefore conditioned on the company still trading in 2025. Survivors tend to have done better, which flatters buy-and-hold and any strategy that stays invested. A survivorship-free sample needs a delisted-price source (for example CRSP), which the team does not have.
 - **Ticker reuse.** A delisted company's ticker can be reused by a new company (Spectra Energy's SE is now Sea Ltd). The full-coverage requirement rejects such cases (Sea's prices start in 2017), and the 30 selected stocks were checked by hand against their 2015 company names.
 - **Sector source.** Wikipedia is not an official S&P/MSCI source; it is the only free record of the 2015 classification we found.
+- **Three rejections may not be delistings.** AES, Comerica (CMA) and Cabot Oil & Gas (COG, now Coterra, CTRA) returned no Yahoo data on two tries in December 2026. Yahoo gives the same answer when a ticker has been removed after a later merger, which we could not verify. They are rejected by the same rule as the others.
+- **Price check.** Every selected series was scanned for daily moves above 15% and opening gaps above 25%, and checked around known spin-offs (NiSource 2015, Biogen 2017, Danaher 2016 and 2023, AT&T 2022, Western Digital 2025). All are adjusted except Danaher on 2016-07-05 (Fortive spin-off), where Yahoo's series shows a +61% day that did not happen. Danaher is an unseen stock, so its 2016 prices are not used anywhere (unseen stocks enter only from the 2019 validation year on); it is kept and the error is noted here. The other large moves are real news days (for example Biogen's aducanumab announcements and the March 2020 crash).
 - **Fewer than 33 stocks.** The 2015 classification had 10 sectors, not 11, so the sample has 30 stocks, not the 33 the brief anticipated. Following the brief, the count was not padded.
 
 **Time range.** The range stays 2015-2025 (warm-up from October 2014). Extending it backwards would require a member list and sector classification from that earlier date, and fold 1 already trains on four years (2015-2018) that include the 2015-16 and late-2018 sell-offs; the six test years include a crash (2020), a bear market (2022) and strong rallies.
@@ -53,6 +55,8 @@ Six expanding-window folds, as in the presentation: for test year T = 2020, ...,
 ## 3. Algorithms
 
 Q-learning, SARSA and DQN keep their settings (`src/config.py`). PPO (`src/ppo.py`) is added with common defaults, not tuned: a 64-64 tanh actor-critic, rollouts of 2,048 steps, 10 epochs of minibatch 64, clip 0.2, GAE lambda 0.95, entropy 0.01, learning rate 3e-4. It shares the state (same four numbers, standardized like DQN), the 9 actions, the reward, the initial capital, fees, execution rule, training steps (100,000) and seeds (0-4). It explores by sampling its policy instead of epsilon-greedy; evaluation is greedy for every agent.
+
+Exploration follows the budget: epsilon decays linearly over the first half of whatever number of steps a model gets. A 100,000-step model reaches 0.05 at step 50,000; the 2,000,000-step shared model (`exp2_total`) at step 1,000,000. So every model spends the same share of its training exploring. PPO's entropy bonus is the same at both budgets.
 
 Timing (all experiments here): decide at day t's close using data up to that close; the order fills at day t+1's open; the portfolio is valued at day t+1's close. Reward `ln(V_{t+1}/V_t)` after fees.
 
@@ -81,6 +85,8 @@ Per stock-year: cumulative return, Sharpe ratio (daily log returns, zero risk-fr
 The unit of analysis is a stock-year after averaging the five seeds; seeds are never treated as independent samples. Confidence intervals resample whole test years (cluster bootstrap), because stocks in the same year move together. With six test years, these intervals are rough.
 
 ## 7. Reproducing
+
+`experiments/run_all_extension.sh` runs every stage below in order. On 12 cores (10 workers) the core experiments take about 7 to 9 hours, mostly DQN (about 2 minutes per 100,000-step run).
 
 ```bash
 python experiments/sample_universe.py                        # once; files are committed
