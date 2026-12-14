@@ -6,6 +6,8 @@ DSAN 6650 (Reinforcement Learning), Final Project. Presentation on **December 2*
 
 [![tests](https://github.com/TarynDeng/6650-Final/actions/workflows/tests.yml/badge.svg)](https://github.com/TarynDeng/6650-Final/actions/workflows/tests.yml)
 
+> **Current work: the final-project extension (December 2026).** After the presentation the experiment was rebuilt as walk-forward testing (six yearly folds, next-open fills, dual moving-average baseline) and extended to 30 S&P 500 stocks, PPO, one shared multi-stock model, and a zero-shot test on unseen stocks. Design, decisions and limitations: [`docs/extension.md`](docs/extension.md). Run everything with `bash experiments/run_all_extension.sh` (results in `results_ext/`). The sections below describe the original single-split experiment, whose results in `results/` are kept unchanged.
+
 We train three RL algorithms (Q-learning, SARSA, DQN) to trade a single stock on historical daily data. Each algorithm decides when to buy, when to sell, how much, and when to hold. We then compare the trained algorithms, two ensembles of them, and buy-and-hold on years the agents never saw. Everything is a simulation with historical prices and simulated cash; there is no real trading.
 
 | | |
