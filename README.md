@@ -11,12 +11,12 @@ We train four RL algorithms (Q-learning, SARSA, DQN and PPO) to trade one stock 
 | | |
 |---|---|
 | **Status** | All code works and is tested. Every experiment is finished (3,000 trained models, plus 2,400 for the feature ablation) and committed in [`results_ext/`](results_ext/README.md), with the report tables and figures in [`results_ext/report/`](results_ext/report/summary.md). |
-| **Still to do** | Team review of the paper draft; the feature ablation covers Experiment 1 only |
+| **Submission** | Final: code, results, paper and presentation are complete; the feature ablation covers Experiment 1 only |
 | **Design and decisions** | [`docs/extension.md`](docs/extension.md) (every decision, with the reasons and the limitations) |
 | **First version** | [`docs/original_experiment.md`](docs/original_experiment.md) (single split, before the presentation; results in [`results/`](results/README.md)) |
 | **Original plan** | [`docs/proposal.md`](docs/proposal.md) |
 | **Slides** | [`slides/`](slides/README.md) |
-| **Paper (LaTeX)** | [`paper/main.tex`](paper/main.tex): full draft of the final paper on the current experiments; build with `cd paper && latexmk -pdf main.tex` |
+| **Paper (LaTeX)** | [`paper/main.tex`](paper/main.tex): the final paper on the current experiments; build with `cd paper && latexmk -pdf main.tex` |
 
 ## Contents
 
@@ -390,7 +390,7 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 | Model selection | Final model; no tuning and no checkpoint picking on validation |
 | Baselines | Buy-and-hold, dual MA (5/20), fixed exposure per algorithm |
 | Statistics | Seeds averaged within a stock-year; year-cluster bootstrap intervals |
-| Paper template | Plain LaTeX `article`; the course template is still to be confirmed |
+| Paper template | Plain LaTeX `article` |
 
 ---
 
@@ -424,4 +424,4 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 |---|---|---|
 | Reproducible code | this repository | done |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
-| Research paper, 4-6 pages | [`paper/`](paper/) | full draft: about 4.5 pages of text, not counting references, figures and tables (9 pages in all); course template to be confirmed |
+| Research paper, 4-6 pages | [`paper/`](paper/) | final: about 4.5 pages of text, not counting references, figures and tables (9 pages in all) |
