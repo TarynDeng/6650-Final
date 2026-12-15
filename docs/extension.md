@@ -1,6 +1,6 @@
 # Final-project extension: design and decisions
 
-This document describes the experiments added after the December 2 presentation, following the team's "Final Project Extension" brief. It records every design decision, so that results can be checked against it. Results are in `results_ext/` (raw runs) and `results_ext/report/` (generated tables and figures); the [main README](../README.md#4-results-so-far) summarizes the finished ones.
+This document describes the experiments added after the December 2 presentation, following the team's "Final Project Extension" brief. It records every design decision, so that results can be checked against it. Results are in `results_ext/` (raw runs) and `results_ext/report/` (generated tables and figures); the [main README](../README.md#4-results) summarizes them, and the paper ([`paper/main.tex`](../paper/main.tex)) reports them.
 
 The research focus is reinforcement learning; stock trading is the test environment. The extension asks three questions:
 
@@ -54,7 +54,7 @@ Six expanding-window folds, as in the presentation: for test year T = 2020, ...,
 
 ## 3. Algorithms
 
-Q-learning, SARSA and DQN keep their settings (`src/config.py`). PPO (`src/ppo.py`) is added with common defaults, not tuned: a 64-64 tanh actor-critic, rollouts of 2,048 steps, 10 epochs of minibatch 64, clip 0.2, GAE lambda 0.95, entropy 0.01, learning rate 3e-4. It shares the state (same four numbers, standardized like DQN), the 9 actions, the reward, the initial capital, fees, execution rule, training steps (100,000) and seeds (0-4). It explores by sampling its policy instead of epsilon-greedy; evaluation is greedy for every agent.
+Q-learning, SARSA and DQN keep their settings (`src/config.py`). PPO (`src/ppo.py`) is added with common defaults, not tuned: a shared 64-64 tanh network with a policy head and a value head, rollouts of 2,048 steps, 10 epochs of minibatch 64, clip 0.2, GAE lambda 0.95, entropy 0.01, learning rate 3e-4. It shares the state (same four numbers, standardized like DQN), the 9 actions, the reward, the initial capital, fees, execution rule, training steps (100,000) and seeds (0-4). It explores by sampling its policy instead of epsilon-greedy; evaluation is greedy for every agent.
 
 Exploration follows the budget: epsilon decays linearly over the first half of whatever number of steps a model gets. A 100,000-step model reaches 0.05 at step 50,000; the 2,000,000-step shared model (`exp2_total`) at step 1,000,000. So every model spends the same share of its training exploring. PPO's entropy bonus is the same at both budgets.
 
@@ -90,7 +90,7 @@ The models are trained at a 0.1% fee. `--stage fees` reloads every finished mode
 
 ## 7. Reproducing
 
-`experiments/run_all_extension.sh` runs every stage below in order. On 12 cores (10 workers) the core experiments take about 7 to 9 hours, mostly DQN (about 2 minutes per 100,000-step run).
+`experiments/run_all_extension.sh` runs every stage below in order (the feature ablation, Section 8, is run separately). On 12 cores (10 workers) the core experiments take about 7 to 9 hours, mostly DQN (about 2 minutes per 100,000-step run).
 
 ```bash
 python experiments/sample_universe.py                        # once; files are committed
@@ -105,12 +105,16 @@ python experiments/run_extension.py --exp exp2 --budget per_model --stage train
 python experiments/run_extension.py --exp exp2 --budget per_model --stage fixed
 python experiments/run_extension.py --exp exp2 --budget total --stage train
 python experiments/run_extension.py --exp exp2 --budget total --stage fixed
+python experiments/run_extension.py --exp exp1 --stage fees                   # Section 6b
+python experiments/run_extension.py --exp exp2 --budget per_model --stage fees
+python experiments/run_extension.py --exp exp2 --budget total --stage fees
 python experiments/run_extension.py --stage report
+python paper/make_assets.py                                          # paper tables and figure
 ```
 
 Training is resumable (finished jobs are skipped). Raw outputs per run are kept: `runs/` (metrics), `paths/` (daily values and actions) and the learning curves, packed into one `logs.csv.gz` per experiment by the report stage. Models are not committed. File formats: [`results_ext/README.md`](../results_ext/README.md).
 
-## 8. Not yet done
+## 8. Feature ablation, and what was not done
 
 - **Feature ablation on the shared models.** The ablation (brief Section 6; `--features extended`, features and bins in `FeatureConfig`, `src/ext_config.py`, SPY and VIX in `data/market/`) was run for Experiment 1 only (`results_ext/exp1_extended/`, 2,400 runs, on a teammate's machine). The shared models (`exp2_per_model`, `exp2_total`) were not rerun with extended features. Q-learning and SARSA rerun here reproduce the teammate's runs exactly; DQN and PPO are reproducible on one machine but not across machines, so their paired differences also include run-to-run variation.
 - Results from the teammate's Codex runs were not available and are not used; every number in the report comes from these runs.
