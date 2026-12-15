@@ -1,42 +1,42 @@
 # 6650-Final
 
-**Comparative Study of Shallow and Deep Reinforcement Learning Algorithms in Stock Trading with Performance-Based Weighted Ensemble**
+**Reinforcement Learning in Stock Trading: Learning Performance, Training Diversity and Generalization**
 
-DSAN 6650 (Reinforcement Learning), Final Project. Presentation on **December 2**.
+DSAN 6650 (Reinforcement Learning), Final Project.
 
 [![tests](https://github.com/TarynDeng/6650-Final/actions/workflows/tests.yml/badge.svg)](https://github.com/TarynDeng/6650-Final/actions/workflows/tests.yml)
 
-> **Current work: the final-project extension (December 2026).** After the presentation the experiment was rebuilt as walk-forward testing (six yearly folds, next-open fills, dual moving-average baseline) and extended to 30 S&P 500 stocks, PPO, one shared multi-stock model, and a zero-shot test on unseen stocks. Design, decisions and limitations: [`docs/extension.md`](docs/extension.md). Run everything with `bash experiments/run_all_extension.sh` (results in `results_ext/`). The sections below describe the original single-split experiment, whose results in `results/` are kept unchanged.
-
-We train three RL algorithms (Q-learning, SARSA, DQN) to trade a single stock on historical daily data. Each algorithm decides when to buy, when to sell, how much, and when to hold. We then compare the trained algorithms, two ensembles of them, and buy-and-hold on years the agents never saw. Everything is a simulation with historical prices and simulated cash; there is no real trading.
+We train four RL algorithms (Q-learning, SARSA, DQN and PPO) to trade one stock at a time on historical daily prices, and test them with **walk-forward** evaluation: six times, each on a year the agents never saw. Stock trading is the test environment, not the goal: the questions are about how the algorithms learn, whether more varied training data helps, and whether what they learn carries over to stocks they were never trained on. Everything is a simulation with historical prices and simulated cash; there is no real trading.
 
 | | |
 |---|---|
-| **Status** | The full pipeline works: data, environment, all three algorithms, both ensembles, evaluation, tables and figures. The tests, the linter and a short run of all three phases run automatically on pushes to `main` and on every pull request. |
-| **Still to do** | Team review of the [placeholder decisions](#8-decisions-and-their-status), finishing the slides, writing the paper |
-| **Full proposal** | [`docs/proposal.md`](docs/proposal.md) (the original plan, with notes on what was implemented) |
-| **Slides** | [`slides/6650_final_presentation.pptx`](slides/6650_final_presentation.pptx) (the deck we present), plan in [`docs/presentation.md`](docs/presentation.md) |
-| **Paper (LaTeX)** | [`paper/main.tex`](paper/main.tex) |
+| **Status** | All code works and is tested. The presented experiment (`pre`), Experiment 1 and the 100,000-step shared model are finished and committed in [`results_ext/`](results_ext/README.md); the 2,000,000-step shared model is still training. |
+| **Still to do** | Finish `exp2_total` and generate the report tables; feature ablation; rewrite the paper for the walk-forward design |
+| **Design and decisions** | [`docs/extension.md`](docs/extension.md) (every decision, with the reasons and the limitations) |
+| **First version** | [`docs/original_experiment.md`](docs/original_experiment.md) (single split, before the presentation; results in [`results/`](results/README.md)) |
+| **Original plan** | [`docs/proposal.md`](docs/proposal.md) |
+| **Slides** | [`slides/`](slides/README.md) |
+| **Paper (LaTeX)** | [`paper/main.tex`](paper/main.tex) (still describes the first version) |
 
 ## Contents
 
 1. [Quick start](#1-quick-start)
 2. [Research questions](#2-research-questions)
 3. [How the experiment works](#3-how-the-experiment-works)
-4. [Latest results](#4-latest-results)
+4. [Results so far](#4-results-so-far)
 5. [Repository layout](#5-repository-layout)
-6. [Running variants](#6-running-variants)
+6. [Running experiments](#6-running-experiments)
 7. [Output files](#7-output-files)
-8. [Decisions and their status](#8-decisions-and-their-status)
+8. [Decisions](#8-decisions)
 9. [Known limitations](#9-known-limitations)
 10. [How to contribute](#10-how-to-contribute)
-11. [Deliverables and timeline](#11-deliverables-and-timeline)
+11. [Deliverables](#11-deliverables)
 
 ---
 
 ## 1. Quick start
 
-Requires **Python 3.12** (the pinned package versions need it). Everything runs on a laptop CPU; no GPU is needed.
+Requires **Python 3.12** (the pinned package versions need it). Everything runs on a CPU; no GPU is needed.
 
 **1. Install**
 
@@ -49,40 +49,38 @@ pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # C
 pip install -r requirements.txt
 ```
 
-**2. Check that everything works** (about 10 seconds)
+**2. Check that everything works** (under a minute)
 
 ```bash
 python -m pytest -q
 ```
 
-**3. Try one stock with one seed** (about 1 minute). This writes to `results_quick/`, so it does not touch the committed results:
+**3. Try a small run** (about a minute). This writes to `results_quick/`, so it does not touch the committed results:
 
 ```bash
-python experiments/run_experiments.py --phase 1 --tickers AAPL --seeds 0 --results-dir results_quick
+python experiments/run_extension.py --exp exp1 --stage train --tickers BBY ROST \
+    --folds 2023 --seeds 0 --steps 20000 --results-dir results_quick
 ```
 
-The price data for the three default stocks is already in the repository (`data/raw/`), so no download is needed and everyone gets exactly the same numbers. A stock that is not there yet is downloaded from Yahoo Finance on first use.
+All price data is committed (`data/`), so no download is needed and everyone gets the same numbers.
 
-**4. Reproduce the full experiment** (about 15 minutes: 3 stocks × 5 seeds × 3 algorithms). This replaces the results in `results/`:
+**4. Reproduce everything** (about 7 to 9 hours on 12 cores; finished runs are skipped, so it can be stopped and restarted):
 
 ```bash
-python experiments/run_experiments.py --phase 1   # train Q-learning, SARSA, DQN; evaluate them and buy-and-hold
-python experiments/run_experiments.py --phase 2   # build and evaluate the two ensembles
-python experiments/run_experiments.py --phase 3   # final tables and figures for all six methods
+bash experiments/run_all_extension.sh
 ```
-
-The result tables of the reported run are committed. Start with `results/tables/phase3_summary_by_method.csv`; the figures appear in `results/figures/` once you run phase 3 (see [Output files](#7-output-files)).
 
 ---
 
 ## 2. Research questions
 
-| RQ | Question | Where the answer comes from |
-|----|----------|-----------------------------|
-| **RQ1** Performance | How does shallow (tabular) RL compare with deep RL in trading performance? | `phase3_summary_by_method.csv`, `phase3_paired_comparisons.csv` |
-| **RQ2** Terminal losses | How often, and how badly, does each method end a test year with a loss? | Loss-category shares in the summary tables, `phase3_loss_categories.png` |
-| **RQ3** Learning and stability | How fast do they learn, and how much do results vary across random seeds? | `phase3_learning_curves.png`, `phase3_seed_stability.csv` |
-| **RQ4** Ensemble | Does a vote weighted by validation performance beat the single agents and an equal-weight vote? | `weighted_ens` and `equal_ens` rows, `phase2_weights.csv` |
+| RQ | Question | Experiment |
+|----|----------|------------|
+| **RQ1** Learning performance | How do Q-learning, SARSA, DQN and PPO compare in trading results, learning efficiency and stability, against the dual moving average and buy-and-hold? Does a value-based or an actor-critic method do better in a noisy, changing environment? | Experiment 1 (one model per stock), and the rebuilt presented experiment |
+| **RQ2** Training diversity | Does one model trained on 20 stocks trade those stocks better than one model per stock, at a controlled training budget? | Experiment 2 vs Experiment 1 |
+| **RQ3** Generalization | Can the shared model trade 10 stocks it never saw, without further training? Does this differ between algorithms? | Experiment 3 (the Experiment 2 models on unseen stocks) |
+
+Supporting analyses: the weighted vs equal-weight ensembles of the presented experiment, results by market regime, and (next) a feature ablation. None of this assumes that RL beats simple rules or that stocks share a common pattern; the experiments test both.
 
 ---
 
@@ -90,41 +88,54 @@ The result tables of the reported run are committed. Start with `results/tables/
 
 ```mermaid
 flowchart TD
-    A[Yahoo Finance<br/>daily prices] --> B[Features<br/>ret5, ret20, vol20]
-    B --> C{Split by date}
-    C -->|2015-2021| D[Train<br/>Q-learning, SARSA, DQN]
-    C -->|2022| E[Validation<br/>ensemble weights]
-    C -->|2023, 2024, 2025| F[Test<br/>3 one-year windows]
-    D --> E
-    D --> G[Weighted and<br/>equal-weight ensembles]
-    E --> G
+    A[30 S&P 500 stocks<br/>2015 members, 10 sectors] --> B[Features<br/>ret5, ret20, vol20]
+    B --> C{Walk-forward fold<br/>T = 2020 ... 2025}
+    C -->|2015 to T-2| D[Train<br/>Q-learning, SARSA, DQN, PPO]
+    C -->|T-1| E[Validation<br/>ensemble weights,<br/>fixed-exposure targets]
+    C -->|T| F[Test year]
     D --> F
-    G --> F
-    F --> H[Tables and figures]
+    E --> F
+    F --> G[Seen stocks<br/>RQ1, RQ2]
+    F --> H[Unseen stocks<br/>RQ3]
 ```
 
-Every number below is a default in [`src/config.py`](src/config.py), so it can be changed in one place.
+Every setting is a default in [`src/config.py`](src/config.py) and [`src/ext_config.py`](src/ext_config.py), so it can be changed in one place. [`docs/extension.md`](docs/extension.md) gives the reason for each.
 
-### Data ([`src/data.py`](src/data.py))
+### Stocks ([`src/universe.py`](src/universe.py), [`experiments/sample_universe.py`](experiments/sample_universe.py))
 
 | Item | Setting |
 |---|---|
-| Source | Yahoo Finance via `yfinance`, split- and dividend-adjusted daily prices, downloaded on 2026-11-26 and committed in `data/raw/` with SHA-256 checksums |
-| Stocks | AAPL (technology), JPM (banking), XOM (energy) |
-| Training | 2015-01-01 to 2021-12-31 (about 1,760 trading days per stock) |
-| Validation | 2022 (one year) |
-| Test | 2023, 2024 and 2025, each evaluated as a separate one-year window |
+| Members | S&P 500 on 2015-01-01 (start of the first training year), from a saved Wikipedia revision of 2014-12-29, cross-checked against a second historical list |
+| Sectors | GICS sectors of that time (10 sectors) |
+| Draw | Within each sector, a random order (seed 42); the first 3 stocks with complete Yahoo Finance prices 2014-10 to 2025-12 are taken: 2 for training, 1 kept **unseen** |
+| Result | 30 stocks, 20 training and 10 unseen, listed with every rejected candidate in `data/universe/universe.csv` |
+| Presented experiment | AAPL, JPM, XOM, as on December 2 |
 
-The test years are never used for training, tuning, or ensemble weights. The price files are committed because Yahoo Finance re-adjusts historical prices whenever a stock pays a new dividend, so downloading the same dates later gives slightly different numbers. The code checks every file against `data/raw/SHA256SUMS`, sorts the rows by date, and rejects missing or non-positive prices, duplicate dates, gaps longer than a week, and date ranges that do not cover the experiment.
+| Sector (2015) | Training | Unseen |
+|---|---|---|
+| Consumer Discretionary | BBY, ROST | AZO |
+| Consumer Staples | ADM, EL | CLX |
+| Energy | RRC, COP | SLB |
+| Financials | TROW, AIZ | WELL |
+| Health Care | BIIB, GILD | A |
+| Industrials | CSX, GWW | DHR |
+| Information Technology | WDC, V | NTAP |
+| Materials | LYB, CF | ECL |
+| Telecommunication Services | VZ, LUMN | T |
+| Utilities | NI, NEE | ETR |
+
+### Walk-forward folds ([`src/walkforward.py`](src/walkforward.py))
+
+Six expanding windows. For test year T = 2020, ..., 2025: train on 2015 to T-2, validate on T-1, test on T. Each validation and test year starts from the last trading day of the year before, so the first order fills at the year's first open. One stock in one test year is a **stock-year**. Unseen stocks are used only in the validation and test years, and only for evaluation: never for training, feature scaling, state bins or any choice.
 
 ### Trading environment ([`src/environment.py`](src/environment.py))
 
 One episode trades one stock, starting with $10,000 in cash.
 
-- **Observation:** 5-day log return, 20-day log return, 20-day volatility, and the share of the portfolio held in stock. All use prices up to and including today only.
-- **Timing:** the agent sees today's data, its order fills at today's closing price, and the portfolio is valued at tomorrow's close. No information from the future is used.
-- **Rules:** no borrowing (leverage), no short selling, 0.1% fee on every trade, fractional shares allowed. Trades worth less than one cent are skipped.
-- **Actions:** 9 choices that set both the direction and the size of a trade.
+- **Observation:** 5-day log return, 20-day log return, 20-day volatility, and the share of the portfolio held in stock. All use prices up to and including today's close.
+- **Timing:** the agent decides after today's close, the order fills at **tomorrow's open**, and the portfolio is valued at tomorrow's close.
+- **Rules:** no leverage, no short selling, 0.1% fee on every trade, fractional shares allowed.
+- **Actions:** 9 choices that set the direction and the size of a trade.
 
 | Action | Meaning | Action | Meaning |
 |:-:|---|:-:|---|
@@ -134,100 +145,78 @@ One episode trades one stock, starting with $10,000 in cash.
 | 3 | Buy with 75% of available cash | 7 | Sell 75% of shares held |
 | 4 | Buy with 100% of available cash | 8 | Sell 100% of shares held |
 
-- **Reward:** the daily log return of the portfolio value, fees included:
-
-  $$r_t = \ln\frac{V_{t+1}}{V_t}$$
-
-  where $V_t$ is cash plus the market value of the shares. Undiscounted, an episode's rewards add up to $\ln(V_T/V_0)$. The agents maximize the discounted sum with γ = 0.99, which looks roughly 100 trading days ahead, shorter than the one-year evaluation. There is no extra risk penalty.
+- **Reward:** the daily log return of the portfolio, fees included, $r_t = \ln(V_{t+1}/V_t)$. The agents maximize the discounted sum with γ = 0.99.
 
 ### Agents
 
-| Algorithm | Type | What it sees | Key settings | Code |
+| Algorithm | Type | Input | Key settings | Code |
 |---|---|---|---|---|
-| Q-learning | Tabular, off-policy | 135 discrete states: each market feature cut into 3 bins (learned from training data) × 5 position levels | step size 0.05 | [`src/tabular_rl.py`](src/tabular_rl.py) |
-| SARSA | Tabular, on-policy | Same 135 states | step size 0.05 | [`src/tabular_rl.py`](src/tabular_rl.py) |
-| DQN | Neural network, off-policy | The 4 continuous features, standardized with training-data statistics | 2 hidden layers of 64, replay buffer, target network, based on our HW-2 code | [`src/deep_rl.py`](src/deep_rl.py) |
+| Q-learning | Tabular, value-based, off-policy | 135 states: each market feature in 3 bins (cut points from training data) × 5 position levels | step size 0.05, epsilon-greedy | [`src/tabular_rl.py`](src/tabular_rl.py) |
+| SARSA | Tabular, value-based, on-policy | Same 135 states | step size 0.05, epsilon-greedy | [`src/tabular_rl.py`](src/tabular_rl.py) |
+| DQN | Neural network, value-based, off-policy | The 4 features, standardized with training statistics | 64-64 network, replay buffer, target network, epsilon-greedy | [`src/deep_rl.py`](src/deep_rl.py) |
+| PPO | Neural network, actor-critic, on-policy | Same as DQN | 64-64 tanh actor and critic, rollouts of 2,048 steps, clip 0.2, GAE λ 0.95, entropy 0.01; common defaults, not tuned | [`src/ppo.py`](src/ppo.py) |
 
-### Training ([`src/training.py`](src/training.py))
+### Training ([`src/training.py`](src/training.py), [`src/multistock.py`](src/multistock.py))
 
-All three algorithms share one training loop:
+- **100,000 environment steps** per model, episodes of 252 trading days drawn from the training years, γ = 0.99, **5 seeds**.
+- Epsilon falls linearly from 1 to 0.05 over the first half of a model's steps (PPO explores by sampling its policy).
+- Every model is evaluated with its **final** weights, greedily. No hyperparameters were tuned and no checkpoint is picked on validation data.
+- **Shared model (Experiment 2):** one model per algorithm, fold and seed for all 20 training stocks. Each episode trades one stock with a fresh account; stocks are drawn in shuffled cycles, so each gets the same number of episodes. Two budgets: **per model**, 100,000 steps (the same as one Experiment 1 model), and **total**, 2,000,000 steps (the same compute as all 20 Experiment 1 models together).
 
-- the same budget of **100,000 environment steps** (trading days) per run;
-- episodes are random **252-day (one-year) windows** inside 2015-2021;
-- exploration starts fully random and decays linearly to 5% over the first half of training;
-- the same discount factor, **γ = 0.99**;
-- **5 random seeds** per algorithm and stock;
-- every algorithm is evaluated with its **final** model; no hyperparameters were tuned. The 2022 return is recorded every 5,000 steps for the learning curves, but it is never used to pick a model.
+### Baselines ([`src/baselines.py`](src/baselines.py))
 
-The budget is equal in environment steps, but not in learning: DQN sees continuous features and makes a 64-sample gradient update every step, while the tabular agents make one table update. See [Known limitations](#9-known-limitations).
+- **Buy-and-hold:** all cash in at the first open, pays the same fee, holds to the end.
+- **Dual moving average (5/20):** all in when the 5-day average is above the 20-day average, all out when below.
+- **Fixed exposure:** one per algorithm: it holds the same share of stock as that algorithm did on average in the validation year (training stocks only), using the same actions and fees. If an agent beats its fixed-exposure twin, its edge comes from timing, not from how much it held.
 
-### Ensembles ([`src/ensemble.py`](src/ensemble.py))
+### Ensembles, presented experiment ([`src/ext_ensembles.py`](src/ext_ensembles.py))
 
-For each stock and seed, the three trained agents vote on every trading day.
+Q-learning, SARSA and DQN vote every day on one shared account. The **weighted** ensemble weights each agent by a softmax of its validation-year return (temperature 0.05); the **equal-weight** ensemble gives each 1/3.
 
-- **Weighted ensemble:** each agent's weight comes from its terminal return $R_i$ on the 2022 validation year, with temperature $T$ = 0.05:
+### Metrics and statistics ([`src/metrics.py`](src/metrics.py), [`src/ext_stats.py`](src/ext_stats.py))
 
-  $$w_i = \frac{\exp(R_i/T)}{\sum_j \exp(R_j/T)}$$
-
-  The action with the largest total weight wins:
-
-  $$a_t = \arg\max_a \sum_i w_i\,\mathbf{1}[\pi_i(s_t) = a]$$
-
-- **Equal-weight ensemble:** the same vote with $w_i = 1/3$. This is the control.
-- **Ties:** take the action of the single highest-weight agent; otherwise Hold if it is tied, otherwise the lowest action number. The rule was fixed before looking at any results; phase 2 also reports how the equal-weight ensemble does under two alternative rules.
-- **Same account:** every agent decides from the ensemble's own cash and position, not from its own separate backtest.
-- **In practice:** an agent with more than half the weight always wins the vote. With T = 0.05 that happened in every run, so the weighted ensemble behaves exactly like the agent that did best in 2022.
-
-### Evaluation ([`src/evaluation.py`](src/evaluation.py))
-
-Every method trades each test year once with exploration off. Buy-and-hold buys with all the cash on the first day, pays the same fee, and holds to the end. One stock in one test year is a **stock-year**: 3 stocks × 3 years = 9.
-
-| Metric | Definition |
-|---|---|
-| Terminal return | $R_T = (V_T - V_0)/V_0$ at the end of a test year |
-| Terminal loss category | 1: profit or break-even; 2: loss up to 20%; 3: loss 20-40%; 4: loss over 40%. This is the loss at the **end** of the year, **not** the maximum drawdown. |
-| Stability | Standard deviation across seeds (within a stock-year), stocks and years |
-| Trading behavior | How often each action is chosen, number of trades, total fees, average share of capital held in stock |
+Per stock-year: terminal return, Sharpe ratio (zero risk-free rate), maximum drawdown, annualized volatility, average share in stock, fees, turnover and number of trades. Learning curves and the spread across seeds measure learning efficiency and stability. The five seeds are averaged within each stock-year first (they repeat the same market). Confidence intervals resample whole test years, because stocks in the same year move together; with six test years they are rough.
 
 ---
 
-## 4. Latest results
+## 4. Results so far
 
-The committed run in `results/` (default settings, 3 stocks × 5 seeds, 100,000 steps per run). `results/run_manifest.json` records the exact commit, settings, data checksums and package versions.
+Mean test return over stock-years, after averaging the five seeds. 95% intervals resample the six test years. Finished runs only; the RQ2 and RQ3 tables follow when `exp2_total` finishes.
 
-**Test years 2023-2025: terminal return per method.** Mean and median are over the 9 stock-years, after averaging the 5 seeds within each stock-year.
+### The presented experiment, rebuilt (AAPL, JPM, XOM; 18 stock-years)
 
-| Method | Mean return | Median | Spread across seeds | Episodes ending with a loss | Average share in stock | Fees per year |
-|---|---:|---:|---:|---:|---:|---:|
-| Buy-and-hold | **+25.8%** | +29.5% | – | 11% | 100% | $10 |
-| Q-learning | +18.5% | +23.9% | 6.0 pp | 24% | 83% | $309 |
-| Equal-weight ensemble | +17.1% | +18.2% | 6.7 pp | 27% | 75% | $287 |
-| Weighted ensemble | +8.0% | +9.5% | 9.6 pp | 20% | 52% | $382 |
-| DQN | +7.4% | +4.5% | 10.2 pp | 27% | 45% | $414 |
-| SARSA | +6.9% | +11.0% | 3.8 pp | 27% | 40% | $351 |
+| Method | Mean return | 95% interval | Seed spread | Sharpe | Max drawdown | Share in stock | Fees per year | Deck (Dec 2) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Buy-and-hold | **+23.6%** | +16.9 to +31.1 | – | 0.73 | 23.5% | 100% | $10 | +23.6% |
+| Equal-weight ensemble | +15.6% | +6.1 to +25.1 | 7.9 pp | 0.57 | 22.7% | 82% | $242 | +14.9% |
+| PPO | +15.5% | +6.3 to +23.4 | 10.0 pp | 0.51 | 20.8% | 75% | $70 | – |
+| Q-learning | +13.6% | +0.7 to +24.7 | 7.4 pp | 0.49 | 22.6% | 81% | $275 | +13.6% |
+| Weighted ensemble | +12.5% | +4.6 to +19.5 | 11.1 pp | 0.50 | 21.0% | 73% | $295 | +11.3% |
+| Dual MA (5/20) | +8.5% | +1.2 to +14.8 | – | 0.28 | 20.0% | 59% | $167 | +8.5% |
+| DQN | +5.2% | −2.6 to +11.9 | 9.9 pp | 0.30 | 19.3% | 56% | $424 | +7.0% |
+| SARSA | +5.1% | −2.3 to +12.2 | 7.4 pp | 0.24 | 16.2% | 44% | $358 | +5.1% |
 
-"Spread across seeds" is the standard deviation across the 5 seeds within a stock-year, averaged over stock-years, in percentage points. "Episodes ending with a loss" counts every evaluated year (stock-years × seeds; 45 per agent, 9 for buy-and-hold). No episode lost more than 20%; the worst loss was 14.1%. Fees are on $10,000 of starting capital.
+The deterministic baselines, Q-learning and SARSA match the deck exactly; DQN and the ensembles differ by up to 2 points because the original code was lost (see [`docs/extension.md`](docs/extension.md), Section 0). The weighted ensemble gave one agent more than half the weight in 83 of 90 runs (deck: 84 of 90).
 
-**By stock** (mean over the three test years): XOM drives several results. Its buy-and-hold return was only +7.2%, and every RL method was close to zero or slightly negative there. Q-learning made +31.1% on AAPL and +29.6% on JPM, but −5.1% on XOM.
+### RQ1: one model per stock (Experiment 1; 20 training stocks, 120 stock-years)
 
-**Paired comparisons** (A − B, stock-year by stock-year):
+| Method | Mean return | 95% interval | Seed spread | Sharpe | Max drawdown | Share in stock | Fees per year | Beats its fixed-exposure twin |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Buy-and-hold | **+12.9%** | +4.3 to +22.7 | – | 0.25 | 29.3% | 100% | $10 | – |
+| Dual MA (5/20) | +6.6% | +2.5 to +10.9 | – | 0.01 | 21.8% | 54% | $159 | – |
+| Q-learning | +6.3% | −0.2 to +12.4 | 7.9 pp | 0.14 | 25.2% | 73% | $340 | 47 / 120 |
+| PPO | +6.0% | −0.8 to +12.9 | 9.2 pp | 0.18 | 22.4% | 65% | $82 | 59 / 120 |
+| DQN | +2.5% | −2.2 to +7.4 | 13.8 pp | 0.01 | 21.8% | 53% | $417 | 35 / 120 |
+| SARSA | +0.7% | −3.2 to +4.5 | 9.3 pp | −0.05 | 17.8% | 36% | $346 | 37 / 120 |
 
-| Comparison | Mean difference | A wins | 95% bootstrap interval | Range of the 3 yearly means |
-|---|---:|---:|---|---|
-| Q-learning − buy-and-hold | −7.3 pp | 1 / 9 | −10.3 to −3.5 | −10.0 to −4.5 |
-| Q-learning − DQN | +11.2 pp | 7 / 9 | +2.5 to +19.2 | +10.5 to +12.2 |
-| SARSA − DQN | −0.4 pp | 3 / 9 | −5.0 to +4.5 | −1.2 to +0.7 |
-| Weighted − equal-weight ensemble | −9.0 pp | 3 / 9 | −15.4 to −2.9 | −12.9 to −4.8 |
-| Equal-weight ensemble − Q-learning | −1.5 pp | 3 / 9 | −4.3 to +1.6 | −3.9 to +1.0 |
+Fixed-exposure twins: Q-learning's +10.4%, PPO's +9.2%, DQN's +7.5%, SARSA's +4.9%.
 
-The bootstrap interval treats the 9 stock-years as independent, so it is too narrow: stocks in the same year move together. The last column is simply the smallest and largest of the three yearly mean differences, not a confidence interval.
+**What this suggests (see [limitations](#9-known-limitations)):**
 
-**What this suggests (preliminary; see [limitations](#9-known-limitations)):**
-
-- **RQ1.** No RL method beats buy-and-hold in 2023-2025. Q-learning comes closest, and it is also the agent that holds the most stock (83% of capital on average, versus 40-45% for SARSA and DQN): in years when the stocks mostly rose, time out of the market and fees cost return. Q-learning beats DQN in 7 of 9 stock-years; both losses are on XOM. SARSA and DQN are about even.
-- **RQ2.** No episode lost more than 20%, but the agents ended a year with a small loss more often than buy-and-hold (20-27% of episodes versus 11%), mostly on XOM. Only one stock-year fell (XOM 2023), so the test period says little about bad markets.
-- **RQ3.** DQN varies most between seeds (10.2 pp, versus 3.8-6.0 pp for the tabular agents) and trades the most. The validation learning curves (`phase3_learning_curves.png`) do not improve steadily with training. On XOM both tabular agents get worse as training goes on, which is consistent with overfitting to the training years; on AAPL, SARSA improves.
-- **RQ4.** The weighted ensemble followed one agent in all 15 stock-seed runs: SARSA 7 times, DQN 6, Q-learning 2. The agent that did best in 2022 was usually not the one that did best in 2023-2025, so the equal-weight vote did 9.0 pp better and finished within 1.5 pp of Q-learning. Caveat on the tie rule: when all three agents disagree, the equal-weight rule falls back to the lowest action number, which is usually a buy. With Hold instead, the equal-weight ensemble makes +14.6%, and with the largest action number +5.1% (`phase2_tiebreak_sensitivity.csv`).
+- No RL algorithm beats buy-and-hold, on the three presented stocks or on the 20 sampled ones (each trails by 6.6 to 12.2 points on the 20 stocks).
+- **Every algorithm trails its own fixed-exposure twin** (by 3.2 to 5.0 points on the 20 stocks, and on the presented stocks too). Their returns are explained by how much stock they hold on average; their day-to-day timing loses money after fees.
+- Q-learning and PPO are about even with the dual moving average on the 20 stocks; DQN and SARSA trail it. PPO beats DQN in 82 of 120 stock-years and Q-learning beats DQN in 67.
+- DQN varies most between seeds (13.8 points) and trades the most; PPO trades far less than the value-based agents (about 60 trades and $82 of fees a year, against 84 to 133 trades and $340 to $417).
 
 ---
 
@@ -235,162 +224,128 @@ The bootstrap interval treats the 9 stock-years as independent, so it is too nar
 
 ```
 6650-Final/
-├── README.md                   # this file
-├── requirements.txt            # pinned Python dependencies
-├── pyproject.toml              # linter (ruff) and pytest settings
-├── src/                        # all project code
-│   ├── config.py               #   every setting and its default (start here to change a decision)
-│   ├── data.py                 #   price files, checksums, validation, features, date split
-│   ├── environment.py          #   the trading environment and its 9 actions
-│   ├── tabular_rl.py           #   state discretizer, Q-learning, SARSA
-│   ├── deep_rl.py              #   DQN: network, replay buffer, agent
-│   ├── training.py             #   the training loop shared by all algorithms
-│   ├── ensemble.py             #   softmax weights, weighted vote, tie-break rules
-│   ├── evaluation.py           #   metrics, buy-and-hold, summary statistics
-│   ├── plots.py                #   figures
-│   ├── runs.py                 #   run manifest and the checks that keep phases consistent
-│   ├── phases.py               #   phase 1 (train and evaluate) and phase 2 (ensembles)
-│   └── report.py               #   phase 3 (final tables and figures)
+├── README.md
+├── requirements.txt, pyproject.toml   # pinned dependencies; ruff and pytest settings
+├── src/
+│   ├── config.py           # environment, tabular, DQN, training and ensemble settings
+│   ├── ext_config.py       # walk-forward, universe, PPO, baselines, multi-stock and feature settings
+│   ├── data.py             # price files, checksums, validation, features
+│   ├── universe.py         # S&P 500 member list, sector-stratified draw, ticker renames
+│   ├── walkforward.py      # folds, decision days, extended (ablation) features
+│   ├── environment.py      # the trading environment and its 9 actions
+│   ├── multistock.py       # one environment over many stocks (balanced episodes)
+│   ├── tabular_rl.py       # state bins, Q-learning, SARSA
+│   ├── deep_rl.py          # DQN
+│   ├── ppo.py              # PPO
+│   ├── training.py         # the training loop shared by all algorithms
+│   ├── baselines.py        # dual MA and fixed exposure
+│   ├── metrics.py          # Sharpe, drawdown, volatility, turnover
+│   ├── ext_jobs.py         # one training-and-evaluation job
+│   ├── ext_run.py          # experiments as job lists, parallel runner, baseline stages
+│   ├── ext_ensembles.py    # ensembles of the presented experiment
+│   ├── ext_stats.py        # stock-year summaries, year-cluster bootstrap, paired comparisons
+│   ├── ext_report.py       # report tables (RQ1-RQ3, ablation)
+│   ├── ext_plots.py        # report figures
+│   └── ensemble.py, evaluation.py, runs.py, phases.py, report.py, plots.py   # shared pieces and the first version's pipeline
 ├── experiments/
-│   └── run_experiments.py      # command-line entry point (phases 1-3)
-├── tests/                      # pytest: accounting, data, agents, ensemble, statistics, phases, code style
-├── .github/workflows/tests.yml # lint + tests + a short run of all phases on pushes to main and pull requests
-├── data/raw/                   # daily prices for the default stocks + SHA256SUMS (committed)
-├── results/                    # the reported run: tables, logs, manifest (committed); models and figures (not)
-├── slides/                     # draft deck for December 2 (.pptx) and the scripts that build it
-├── docs/
-│   ├── proposal.md             # the original plan, with notes on what was implemented
-│   └── presentation.md         # slide-by-slide plan for December 2
-└── paper/
-    ├── main.tex                # paper (LaTeX, 4-6 pages); methods written, results prose to do
-    ├── make_assets.py          # writes the result tables and figures the paper includes
-    ├── references.bib
-    ├── tables/                 # generated LaTeX tables
-    └── figures/                # figures used in the paper
-```
-
-Build the paper with a TeX distribution that has `latexmk`:
-
-```bash
-python paper/make_assets.py
-cd paper && latexmk -pdf main.tex
+│   ├── run_all_extension.sh   # every stage in order
+│   ├── run_extension.py       # one experiment and stage
+│   ├── sample_universe.py     # draws the 30 stocks (run once; output committed)
+│   └── run_experiments.py     # the first version (phases 1-3)
+├── tests/                 # pytest: accounting, data, agents, PPO, walk-forward, baselines, statistics, code style
+├── data/                  # all prices, committed with checksums (see data/README.md)
+├── results_ext/           # current results (see results_ext/README.md)
+├── results/               # results of the first version, kept unchanged
+├── docs/                  # design, first version, original plan, slide plan
+├── slides/                # presentation decks
+└── paper/                 # LaTeX paper
 ```
 
 ---
 
-## 6. Running variants
+## 6. Running experiments
 
-**Command-line options:**
+`experiments/run_extension.py` runs one experiment and one stage. `run_all_extension.sh` calls it in this order:
+
+| Stage | What it does |
+|---|---|
+| `--stage train` | Trains and evaluates every model of the experiment (parallel; finished runs are skipped) |
+| `--stage baselines` | Buy-and-hold and dual MA on every stock (`pre` and `exp1`; `exp2` reuses `exp1`'s) |
+| `--stage ensembles` | Weighted and equal-weight ensembles (`pre` only) |
+| `--stage fixed` | Fixed-exposure baselines, from the trained models' validation exposure |
+| `--stage report` | Tables, figures and `summary.md` in `results_ext/report/` |
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--phase {1,2,3}` | 1: train and evaluate the agents; 2: ensembles; 3: final tables and figures | required |
-| `--results-dir PATH` | Where outputs go (all phases) | `results/` |
-| `--tickers AAPL JPM` | Phase 1: stocks to use | the three in `src/config.py` |
-| `--seeds 0 1 2` | Phase 1: random seeds | 0-4 |
-| `--algos qlearning dqn` | Phase 1: algorithms to train (phases 2 and 3 need all three) | all three |
-| `--steps 20000` | Phase 1: training steps per run | 100,000 |
+| `--exp {pre,exp1,exp2}` | Which experiment | required except for `report` |
+| `--budget {per_model,total}` | Experiment 2 training budget | – |
+| `--features {original,extended}` | State features; `extended` is the ablation and writes to `<exp>_extended/` | `original` |
+| `--tickers`, `--folds`, `--seeds`, `--algos`, `--steps` | Run a subset (for tests or quick looks) | everything |
+| `--workers N` | Parallel processes | 10 |
+| `--results-dir PATH` | Where outputs go | `results_ext/` |
 
-Phases 2 and 3 automatically use the stocks and seeds of the last phase 1 run in the same results folder. They stop with an error if `src/config.py`, the code in `src/`, or the price files changed since then, so results from different settings never get mixed.
+**Feature ablation.** The same experiments with `--features extended` add SPY's 20-day return, the VIX level, relative volume and the MA5/MA20 gap to the state (2 bins each for the tabular agents: 2,160 states). The report then adds paired extended-minus-original tables. For example:
 
-**Changing a design decision** (fee, stocks, dates, bins, network size, γ, temperature, ...): edit the matching field in [`src/config.py`](src/config.py), then re-run all three phases. Each field has a comment that explains it.
+```bash
+python experiments/run_extension.py --exp exp1 --features extended --stage train
+python experiments/run_extension.py --exp exp2 --budget per_model --features extended --stage train
+```
+
+**Changing a decision:** edit the field in `src/config.py` or `src/ext_config.py` (each has a comment), then rerun into a new `--results-dir`, so old and new results never mix.
 
 ---
 
 ## 7. Output files
 
-Everything goes under `results/`. Runs are named `{algorithm}_{TICKER}_seed{n}`, for example `dqn_AAPL_seed0`.
-
-| Path | Contents |
-|---|---|
-| `tables/phase3_summary_by_method.csv` | **Main result**, one row per method (columns explained below) |
-| `tables/phase3_paired_comparisons.csv` | Method A vs. method B, stock-year by stock-year: mean difference, wins, bootstrap interval, range of the yearly means |
-| `tables/phase3_summary_by_ticker.csv`, `..._by_year.csv` | The same summary split by stock or by test year |
-| `tables/phase3_seed_stability.csv` | Spread of results across seeds, per method and stock |
-| `tables/phase3_trading_behavior.csv` | Action frequencies, trades, fees, average share of capital in stock |
-| `tables/phase3_test.csv` | Every test episode of all six methods (phase 1 and 2 rows together) |
-| `tables/phase{1,2}_{val,test}.csv` | One row per method, stock, seed and year |
-| `tables/phase2_weights.csv` | Ensemble weights, the validation returns they came from, and which agent the weighted ensemble followed |
-| `tables/phase2_tiebreak_sensitivity.csv` | Equal-weight ensemble under alternative tie-break rules |
-| `logs/{run}.csv` | Learning curve of one run |
-| `run_manifest.json` | Stocks, seeds, all settings, git commit, code and data checksums, package versions |
-| `figures/phase3_terminal_return.png` | Mean test return per method and stock |
-| `figures/phase3_loss_categories.png` | Share of test episodes in each loss category |
-| `figures/phase3_learning_curves.png` | Validation return during training, one panel per stock |
-| `figures/phase3_action_frequencies.png` | Which actions each method uses |
-| `figures/phase3_values_{TICKER}_{year}.png` | Portfolio value over a test year, all methods, seed 0 (ensembles dashed) |
-| `figures/phase1_*.png` | The same learning curves and value plots from phase 1, before the ensembles exist |
-| `models/{run}.pkl` / `.pt` | Trained Q-table / DQN weights (not committed) |
-
-**How the summary tables count.** A stock-year is one market sample. The 5 seeds of an algorithm are averaged within each stock-year first, because they repeat the same market and only measure training randomness. So `mean`, `median` and `std_windows` are over the 9 stock-years (`n_windows`); `seed_std` is the standard deviation across seeds within a stock-year, averaged over stock-years; `n_episodes` counts every evaluated year (stock-years × seeds); and `share_cat1` to `share_cat4` give the share of those episodes in each loss category.
-
-**Every phase uses the same run.** Phase 1 first checks all the price data, then deletes the previous run's `models/`, `logs/`, `tables/`, `figures/` and `run_manifest.json`, and writes a new manifest when it finishes. It refuses to clear a folder that contains anything else. Phases 2 and 3 read the manifest and stop if anything no longer matches.
+See [`results_ext/README.md`](results_ext/README.md). In short, each experiment folder holds `runs/<run>.csv` (one row per evaluated stock and split, with every metric and label), `paths/<run>.csv.gz` (daily value, position and action), `logs.csv.gz` (learning curves) and the baseline CSVs. Runs are named `{algo}_{training stock or poolN}_f{test year}_s{seed}`, for example `dqn_BBY_f2023_s0` or `ppo_pool20_f2021_s3`. Trained models are not committed.
 
 ---
 
-## 8. Decisions and their status
+## 8. Decisions
 
-The code needed a value for every open question, so each one has a **placeholder default**. Nothing below is final until the team agrees. To change one, edit [`src/config.py`](src/config.py) and update this table.
+The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 
-| Decision | Current default | Status |
-|---|---|---|
-| Data source and price type | yfinance, adjusted prices | Needs team confirmation |
-| Stocks | AAPL, JPM, XOM | Needs team confirmation; more stocks, including some that fell in 2023-2025, would make the results more reliable |
-| Dates | Train 2015-2021, validation 2022, test 2023-2025 | From the proposal |
-| Trading environment | Small custom Gymnasium environment, tested | Proposed: Gym Trading Env uses target positions, not "buy x% of cash" orders |
-| Execution price and fees | Fill at today's close; 0.1% per trade; fractional shares | Needs team confirmation |
-| Actions | The 9 actions above | From the proposal |
-| Tabular state | 3 bins per market feature × 5 position levels = 135 states | Needs team confirmation |
-| DQN implementation | Our HW-2-style PyTorch DQN, 64-64 network | Needs team confirmation |
-| Training budget | 100,000 steps per run, 5 seeds, no hyperparameter tuning | Needs team confirmation |
-| Discount factor | γ = 0.99 for all algorithms | Needs team confirmation |
-| Model selection | Final model, no checkpoint picking on validation | Decided: using 2022 both to pick checkpoints and to set the weights biased the weighted ensemble toward DQN |
-| Ensemble temperature | T = 0.05 | Needs team confirmation; at this value the weighted ensemble always follows one agent |
-| Tie-break rule | Top-weight agent, then Hold, then lowest action | Fixed before seeing results; sensitivity reported |
-| Equations marked *reconstructed* in the proposal | As written in [`docs/proposal.md`](docs/proposal.md) | Needs confirmation by the outline's author |
-| Paper template | Plain LaTeX `article` | Ask the instructor |
-| Repository visibility | Public | The course asks for a **private** repository; only the owner can change it |
-| Team roles | Not assigned | Open |
+| Decision | Choice |
+|---|---|
+| Evaluation | Walk-forward, six expanding folds, test years 2020-2025 |
+| Execution | Decide at the close, fill at the next open, 0.1% fee, no leverage or shorting |
+| Stocks | 30 S&P 500 stocks of 2015, 3 per GICS sector (2 training, 1 unseen), seed 42; AAPL, JPM, XOM for the presented experiment |
+| Data | Yahoo Finance split- and dividend-adjusted prices, committed with checksums |
+| Algorithms | Q-learning, SARSA, DQN (unchanged since the presentation) and PPO (common defaults) |
+| Budget | 100,000 steps per model, 5 seeds; shared model at 100,000 and 2,000,000 steps |
+| Model selection | Final model; no tuning and no checkpoint picking on validation |
+| Baselines | Buy-and-hold, dual MA (5/20), fixed exposure per algorithm |
+| Statistics | Seeds averaged within a stock-year; year-cluster bootstrap intervals |
+| Paper template | Plain LaTeX `article`; the course template is still to be confirmed |
 
 ---
 
 ## 9. Known limitations
 
-- **Small, correlated test sample.** 3 stocks × 3 years = 9 stock-years, and stocks in the same year move together, so the effective sample is closer to 3 years. The 5 seeds measure training randomness, not more market data.
-- **Mostly rising test market.** Only one stock-year fell (XOM 2023), so buy-and-hold is hard to beat and large losses never occurred, which leaves little data for RQ2.
-- **One validation year in a different regime.** The ensemble weights come from 2022 alone, which behaved very differently from 2023-2025 (and differently per stock: XOM rose about 80% in 2022).
-- **No hyperparameter tuning.** All settings are the placeholder defaults; neither algorithm family was tuned.
-- **"Shallow vs. deep" is not only about the model.** DQN sees continuous features and makes a 64-sample update every step; the tabular agents see 135 states and make one update per step. Differences mix the model with the representation and the amount of learning per step.
-- **Horizon mismatch.** γ = 0.99 optimizes roughly 100 days ahead, while the metric is the return over a full year.
-- **Limited training data.** About 1,760 trading days per stock; 100,000 steps reuse the same history many times.
-- **Simple market model.** No bid-ask spread or price impact; one stock at a time.
-- **Changed after seeing results.** An earlier version kept each run's best checkpoint on 2022; it was switched to the final model (to stop validation being used twice) after those earlier test numbers had been printed.
+- **Survivorship bias.** Yahoo Finance has no prices for companies that were later acquired or went bankrupt, so 18 of the 48 candidates drawn were rejected. The sample favours companies that still trade, which flatters buy-and-hold and any strategy that stays invested.
+- **Few, correlated test years.** Six test years, and stocks in the same year move together, so the effective sample is much smaller than the number of stock-years. The confidence intervals are rough.
+- **One validation year per fold.** Ensemble weights and fixed-exposure targets come from a single year, which often behaves differently from the test year.
+- **No tuning.** All settings are defaults; PPO and DQN in particular might do better with tuned settings.
+- **Equal steps, not equal learning.** DQN makes a 64-sample update every step, PPO 10 passes over each rollout, the tabular agents one table update per step.
+- **Simple market model.** No bid-ask spread or price impact; one stock per account.
+- **Rebuilt, not recovered.** The presented experiment's code was never pushed; it was rebuilt from the deck's description. Deterministic parts match exactly, learned agents closely.
 
 ---
 
 ## 10. How to contribute
 
 1. Pull the latest `main`, then create a branch: `git checkout -b your-name/short-topic`.
-2. Make the change. If you change a design decision, edit `src/config.py` and the table in [Section 8](#8-decisions-and-their-status).
-3. Run `ruff check src experiments tests slides` and `python -m pytest -q`. House rules, checked by the tests: every source file at most **400 lines**, every function at most **50 lines**, and no linter warnings (settings in `pyproject.toml`).
-4. Push the branch and open a pull request. GitHub runs the same checks plus a short run of all three phases. Describe what changed and, for experiment changes, how the results moved.
-5. If you re-run the experiments, commit the updated `results/tables/`, `results/logs/` and `results/run_manifest.json`, then update the README numbers, the slides (`slides/README.md`) and the paper assets (`python paper/make_assets.py`).
-6. If you add a stock, commit its `data/raw/{TICKER}.csv` and refresh the checksums: `cd data/raw && shasum -a 256 *.csv > SHA256SUMS`.
+2. Make the change. If you change a decision, edit the config and the table in [Section 8](#8-decisions), and explain it in `docs/extension.md`.
+3. Run `ruff check src experiments tests slides` and `python -m pytest -q`. House rules, checked by the tests: every source file at most **400 lines**, every function at most **50 lines**, no linter warnings.
+4. Push the branch and open a pull request. GitHub runs the same checks plus short runs of both pipelines.
+5. New experiment results go in their own folder under `results_ext/` (for example `exp1_extended/`), with `runs/`, `paths/` and `logs.csv.gz`; do not overwrite finished runs.
 
 ---
 
-## 11. Deliverables and timeline
+## 11. Deliverables
 
-| Deliverable | Where | Due |
+| Deliverable | Where | Status |
 |---|---|---|
-| Reproducible code | this repository | with the paper |
-| Presentation, 10-15 minutes | [`slides/`](slides/) (draft deck), [`docs/presentation.md`](docs/presentation.md) (plan) | **December 2** |
-| Research paper, 4-6 pages | [`paper/`](paper/) | to be confirmed |
-
-| Date | Goal |
-|---|---|
-| Nov 26 | Full pipeline working (done) |
-| Nov 27-29 | Team reviews the defaults; final experiment run; experiments frozen on Nov 29 |
-| Nov 30 - Dec 1 | Finish the slides (draft is in `slides/`), rehearse |
-| Dec 2 | Presentation |
-| After Dec 2 | Paper |
+| Reproducible code | this repository | done; `exp2_total` and the ablation still running |
+| Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
+| Research paper, 4-6 pages | [`paper/`](paper/) | to be rewritten for the walk-forward design; deadline and template to be confirmed |
