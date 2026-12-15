@@ -211,6 +211,8 @@ The deterministic baselines, Q-learning and SARSA match the deck exactly; DQN an
 
 Fixed-exposure twins: Q-learning's +10.4%, PPO's +9.2%, DQN's +7.5%, SARSA's +4.9%.
 
+![Each agent against its fixed-exposure twin, with and without fees](results_ext/report/figures/exposure_vs_timing.png)
+
 **What this suggests (see [limitations](#9-known-limitations)):**
 
 - No RL algorithm beats buy-and-hold, on the three presented stocks or on the 20 sampled ones (each trails by 6.6 to 12.2 points on the 20 stocks).
@@ -283,6 +285,8 @@ Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% p
 - The value-based agents trade so often that their ranking depends on the fee: at 0.5%, DQN, SARSA and Q-learning lose money while PPO, which trades least, keeps +2.6%. The 2M-step shared DQN trades little and is barely affected (+9.5% at 0%, +7.6% at 0.5% on the unseen stocks).
 - All tables, including the shared models on unseen stocks: `results_ext/report/fees_mean_return.csv` and `fees_vs_fixed.csv`.
 
+![Mean test return at fees of 0 to 0.5%](results_ext/report/figures/fee_curves.png)
+
 ---
 
 ## 5. Repository layout
@@ -312,6 +316,7 @@ Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% p
 │   ├── ext_robust.py       # fee robustness: saved models re-evaluated at other fees
 │   ├── ext_report.py       # report tables (RQ1-RQ3, ablation, fees)
 │   ├── ext_plots.py        # report figures
+│   ├── ext_paper_figs.py   # the paper's exposure-vs-timing and fee figures
 │   └── ensemble.py, evaluation.py, runs.py, phases.py, report.py, plots.py   # shared pieces and the first version's pipeline
 ├── experiments/
 │   ├── run_all_extension.sh   # every stage in order
@@ -419,4 +424,4 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 |---|---|---|
 | Reproducible code | this repository | done |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
-| Research paper, 4-6 pages | [`paper/`](paper/) | full draft: about 4.5 pages of text, not counting references, figures and tables (7 pages in all); course template to be confirmed |
+| Research paper, 4-6 pages | [`paper/`](paper/) | full draft: about 4.5 pages of text, not counting references, figures and tables (9 pages in all); course template to be confirmed |
