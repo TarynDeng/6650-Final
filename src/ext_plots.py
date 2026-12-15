@@ -111,3 +111,7 @@ def make_figures(root: Path, exp1, exp2: dict, train: list, unseen: list, out: P
     training_comparison(exp1, exp2, train, unseen, out)
     regime_bars(exp1, train, out)
     scatters(exp1, train, out)
+    from .ext_paper_figs import exposure_vs_timing, fee_curves
+    if (root / "exp1" / "fee_sensitivity.csv").exists():
+        exposure_vs_timing(root, train, out)
+        fee_curves(out.parent, out)
