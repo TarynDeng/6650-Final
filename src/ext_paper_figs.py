@@ -53,7 +53,8 @@ def _exposure_panel(ax, agg: pd.DataFrame, fee: float, title: str, label_line: b
         ax.scatter(x, y, s=34, color=c, zorder=3)
         ax.annotate(LABELS[a], (x, y), xytext=(5, -10), textcoords="offset points",
                     fontsize=8, color=c)
-    ax.set(title=title, xlim=(0.2, 1.05), ylim=(-1, 14), xlabel="mean share of the portfolio in stock")
+    ax.set(title=title, xlim=(0.2, 1.05), ylim=(-1, 14),
+           xlabel="Mean Share of the Portfolio in Stock")
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
     _style(ax)
     if label_line:
@@ -75,7 +76,7 @@ def exposure_vs_timing(root: Path, train: list, out: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.3), sharey=True)
     _exposure_panel(axes[0], agg, 0.001, "Fee 0.1% (as trained)", True)
     _exposure_panel(axes[1], agg, 0.0, "No fee (same models)", False)
-    axes[0].set_ylabel("mean test return (%)")
+    axes[0].set_ylabel("Mean Test Return (%)")
     handles = [plt.Line2D([], [], marker="s", ls="", mfc="white", mec="k", label="fixed-exposure twin"),
                plt.Line2D([], [], marker="o", ls="", color="k", label="RL agent")]
     axes[1].legend(handles=handles, loc="lower right", fontsize=8, frameon=False)
@@ -96,7 +97,7 @@ def fee_curves(report: Path, out: Path) -> None:
         ax.plot(fees, y, marker="o", ms=3.5, lw=1.6, color=COLORS[m], ls="--" if base else "-")
         ax.annotate(LABELS[m], (fees[-1], y[-1]), xytext=(5, nudge.get(m, 0)), textcoords="offset points",
                     va="center", fontsize=8, color=COLORS[m])
-    ax.set(xlabel="fee per trade (%)", ylabel="mean test return (%)", xticks=fees,
+    ax.set(xlabel="Fee per Trade (%)", ylabel="Mean Test Return (%)", xticks=fees,
            xlim=(-0.02, 0.62))
     ax.set_xticklabels([f"{f:g}" for f in fees])
     ax.text(0.11, ax.get_ylim()[1], "training fee", fontsize=7.5, color=GRAY, va="top")

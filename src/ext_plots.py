@@ -16,19 +16,20 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib.ticker import FuncFormatter, MultipleLocator, PercentFormatter  # noqa: E402
 
 from .ext_jobs import ALGOS, _features  # noqa: E402
 from .ext_stats import regimes, stock_years  # noqa: E402
 from .universe import UNIVERSE_DIR  # noqa: E402
 
-COLORS = {"qlearning": "#2a6f97", "sarsa": "#61a5c2", "dqn": "#c44536", "ppo": "#e09f3e",
+COLORS = {"qlearning": "#0072B2", "sarsa": "#009E73", "dqn": "#D55E00", "ppo": "#E69F00",
           "dual_ma": "#555555", "buy_and_hold": "#aaaaaa"}
 LABELS = {"qlearning": "Q-learning", "sarsa": "SARSA", "dqn": "DQN", "ppo": "PPO",
           "dual_ma": "Dual MA", "buy_and_hold": "Buy-and-hold"}
 
 
-def _save(fig, path: Path) -> None:
-    fig.tight_layout()
+def _save(fig, path: Path, rect=None) -> None:
+    fig.tight_layout(rect=rect)
     fig.savefig(path, dpi=150)
     plt.close(fig)
 
@@ -40,7 +41,7 @@ def learning_curves(root: Path, out: Path) -> None:
     if df is None:
         return
     df["algo"] = df["run"].str.split("_").str[0]
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
     for algo in ALGOS:
         d = df[df["algo"] == algo]
         val = d.dropna(subset=["eval_return"]).groupby("env_step")["eval_return"].mean()
@@ -50,11 +51,25 @@ def learning_curves(root: Path, out: Path) -> None:
         tr["bucket"] = (tr["env_step"] // 5000) * 5000
         tr = tr.groupby("bucket")["train_return"].mean()
         axes[1].plot(tr.index, tr.values, label=LABELS[algo], color=COLORS[algo])
-    axes[0].set(title="Greedy return on the validation year", xlabel="environment steps",
-                ylabel="return")
-    axes[1].set(title="Training-episode return (exploring)", xlabel="environment steps")
-    axes[0].legend()
-    _save(fig, out / "learning_curves.png")
+    for ax in axes:
+        ax.set_xlim(0, 100_000)
+        ax.xaxis.set_major_locator(MultipleLocator(20_000))
+        ax.xaxis.set_major_formatter(
+            FuncFormatter(lambda value, _: "0" if value == 0 else f"{value / 1_000:.0f}K")
+        )
+        ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+        ax.set_xlabel("Environment Steps")
+        ax.grid(axis="y", color="0.88", linewidth=0.6)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.tick_params(labelsize=9)
+    axes[0].set_ylabel("Mean Return (%)")
+    axes[0].set_title("Greedy return on the validation year", fontsize=11)
+    axes[1].set_title("Training-episode return (exploring)", fontsize=11)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.015),
+               ncol=4, frameon=False, fontsize=9)
+    _save(fig, out / "learning_curves.png", rect=(0, 0.10, 1, 0.98))
 
 
 def _bars(ax, table: pd.DataFrame, group: str, title: str) -> None:
@@ -101,8 +116,8 @@ def scatters(exp1, train: list, out: Path) -> None:
         axes[0].annotate(LABELS.get(m, m), (row["avg_position"], row["terminal_return"]), fontsize=8)
         axes[1].scatter(row["max_drawdown"], row["terminal_return"], color=c)
         axes[1].annotate(LABELS.get(m, m), (row["max_drawdown"], row["terminal_return"]), fontsize=8)
-    axes[0].set(title="Return vs. market exposure", xlabel="mean share in stock", ylabel="mean return")
-    axes[1].set(title="Return vs. maximum drawdown", xlabel="mean max drawdown")
+    axes[0].set(title="Return vs. market exposure", xlabel="Mean Share in Stock", ylabel="Mean Return")
+    axes[1].set(title="Return vs. maximum drawdown", xlabel="Mean Max Drawdown")
     _save(fig, out / "return_vs_exposure_drawdown.png")
 
 
