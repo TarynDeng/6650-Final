@@ -1,0 +1,3 @@
+exp,method,train_set,n_train,seed,steps,train_seconds,eval_ticker,split,fold,year,sharpe,max_drawdown,ann_volatility,turnover,terminal_return,terminal_loss,loss_category,n_trades,total_fees,avg_position,final_value,freq_a0,freq_a1,freq_a2,freq_a3,freq_a4,freq_a5,freq_a6,freq_a7,freq_a8,seen
+pre,ppo,XOM,1,4,100000,38.3,XOM,val,2025,2024,,0.0,0.0,0.0,0.0,0.0,1,0,0.0,0.0,10000.0,0.003968253968253968,0.0,0.0,0.0,0.0,0.0,0.32142857142857145,0.42063492063492064,0.25396825396825395,True
+pre,ppo,XOM,1,4,100000,38.3,XOM,test,2025,2025,0.1751523601903193,0.04934171197111581,0.08657535817657584,1.9910427413354665,0.015157253528696128,0.0,1,2,20.151744259566513,0.112,10151.572535286961,0.0,0.064,0.028,0.0,0.02,0.0,0.372,0.348,0.168,True

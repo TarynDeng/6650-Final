@@ -44,6 +44,24 @@ def load_exp(root: Path, name: str, baselines_from: str | None = None) -> pd.Dat
     return df
 
 
+def pack_logs(root: Path, name: str) -> Path | None:
+    """All per-run learning-curve logs of one experiment in one ``logs.csv.gz`` (the committed copy)."""
+    files = sorted((root / name / "logs").glob("*.csv"))
+    if not files:
+        return None
+    out = root / name / "logs.csv.gz"
+    pd.concat((pd.read_csv(f) for f in files), ignore_index=True).to_csv(out, index=False)
+    return out
+
+
+def load_logs(root: Path, name: str) -> pd.DataFrame | None:
+    files = sorted((root / name / "logs").glob("*.csv"))
+    if files:
+        return pd.concat((pd.read_csv(f) for f in files), ignore_index=True)
+    packed = root / name / "logs.csv.gz"
+    return pd.read_csv(packed) if packed.exists() else None
+
+
 def _pairs(sy: pd.DataFrame, pairs) -> pd.DataFrame:
     rows = []
     for a, b in pairs:
@@ -136,6 +154,8 @@ def run_report(results_dir: str) -> None:
     out = root / "report"
     (out / "figures").mkdir(parents=True, exist_ok=True)
     lines = ["# Walk-forward experiments: generated tables", ""]
+    for d in sorted(p.name for p in root.iterdir() if (p / "logs").is_dir()):
+        pack_logs(root, d)
     pre = load_exp(root, "pre")
     if pre is not None:
         sy = stock_years(pre)

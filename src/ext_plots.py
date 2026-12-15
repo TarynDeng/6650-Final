@@ -34,10 +34,12 @@ def _save(fig, path: Path) -> None:
 
 
 def learning_curves(root: Path, out: Path) -> None:
-    logs = sorted((root / "exp1" / "logs").glob("*.csv"))
-    if not logs:
+    from .ext_report import load_logs
+
+    df = load_logs(root, "exp1")
+    if df is None:
         return
-    df = pd.concat((pd.read_csv(f).assign(algo=f.name.split("_")[0]) for f in logs), ignore_index=True)
+    df["algo"] = df["run"].str.split("_").str[0]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for algo in ALGOS:
         d = df[df["algo"] == algo]

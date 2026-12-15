@@ -1,0 +1,3 @@
+exp,method,train_set,n_train,seed,steps,features,train_seconds,eval_ticker,split,fold,year,sharpe,max_drawdown,ann_volatility,turnover,terminal_return,terminal_loss,loss_category,n_trades,total_fees,avg_position,final_value,freq_a0,freq_a1,freq_a2,freq_a3,freq_a4,freq_a5,freq_a6,freq_a7,freq_a8,seen
+exp1,ppo,RRC,1,2,100000,original,17.6,RRC,val,2024,2023,0.1153137023665982,0.089268725514696,0.1221922441660359,3.0067838473687525,0.014076768806920336,0.0,1,43,30.483282324524037,0.040648525644534965,10140.767688069203,0.0,0.004,0.04,0.0,0.0,0.156,0.0,0.8,0.0,True
+exp1,ppo,RRC,1,2,100000,original,17.6,RRC,test,2024,2024,,0.0,0.0,0.0,0.0,0.0,1,0,0.0,0.0,10000.0,0.0,0.0,0.0,0.0,0.0,0.04365079365079365,0.0,0.9563492063492064,0.0,True
