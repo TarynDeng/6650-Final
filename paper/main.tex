@@ -2,10 +2,10 @@
 % DSAN 6650 Final Project: Research Paper (limit: 4-6 pages)
 %
 % Describes the walk-forward experiments (docs/extension.md has every
-% decision). Introduction, methods, setup and limitations are written;
-% red TODOs mark what waits for the final results (abstract, results,
-% discussion, conclusion). Result tables and figures will be generated
-% from results_ext/ by  python paper/make_assets.py
+% decision). Introduction, methods, setup, results and limitations are
+% written; red TODOs mark the abstract, discussion and conclusion. Result
+% tables and the figure come from results_ext/report/ via
+%   python paper/make_assets.py
 %
 % Page budget (11pt, 1in margins), aiming at 6 pages including references:
 %   Introduction ~0.6 | Methods ~1.6 | Setup ~0.5 | Results ~2.0
@@ -23,6 +23,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -206,23 +207,70 @@ stock-years for both methods.
 % ---------------------------------------------------------------------
 \section{Results}
 \label{sec:results}
-\todo{About two pages: one table and one paragraph per question, and at most
-two figures. Tables and figures from \texttt{python paper/make\_assets.py}.}
+Brackets are 95\% year-cluster intervals; differences are paired, in
+percentage points.
 
-\paragraph{RQ1 (learning performance).}
-\todo{Experiment~1 table: mean return with 95\% interval, Sharpe, maximum
-drawdown, share in stock, fees, seed spread, and wins against the
-fixed-exposure twin. Learning-curve figure. Note the rebuilt presented
-experiment in one or two sentences.}
+\input{tables/rq1}
 
-\paragraph{RQ2 (training diversity).}
-\todo{Shared minus stock-specific, per algorithm and budget, on the same 120
-stock-years: return, Sharpe, seed spread.}
+\paragraph{RQ1: learning performance.}
+No algorithm beats buy-and-hold (Table~\ref{tab:rq1}): the paired gaps
+range from 6.6 points (Q-learning) to 12.2 (SARSA), all excluding zero.
+Q-learning and PPO are level with the dual moving average; DQN and SARSA
+trail it. Q-learning beats SARSA by 5.6 points [+2.4, +9.2], ahead in all six
+years, and PPO beats DQN by 3.5 [+1.3, +5.7]. The value-based agents trade 84
+to 133 times a year, PPO 60 times. DQN is the least stable across seeds
+(13.8 points of spread, against 7.9 to 9.3).
 
-\paragraph{RQ3 (generalization).}
-\todo{Experiment~3 table: unseen stocks against buy-and-hold, dual MA and
-fixed exposure; the gap between seen and unseen stocks; per sector if space
-allows.}
+Every agent trails its fixed-exposure twin, by 3.2 (PPO) to 5.0 points
+(DQN), with intervals excluding zero for the value-based agents; on the
+presented stocks Q-learning returns +13.6\% and its twin +20.6\%. Without
+fees the value-based agents' gaps shrink below one point but none turns
+positive (last column): fees explain most of the shortfall, and no timing
+skill appears. At 0.5\% per trade the value-based agents lose 6.7 to 13.1\%
+while PPO keeps +2.6\%. Four more state features (SPY's 20-day return, VIX,
+relative volume, MA5/MA20 gap) help no algorithm: DQN, SARSA and PPO change
+by $-$0.1 to $-$1.1 points (intervals include zero), and Q-learning, whose
+table grows from 135 to 2{,}160 states, loses 6.2 [$-$8.2, $-$4.3].
+
+In training (Figure~\ref{fig:curves}) all agents raise their
+episode returns on the training years, to 14\% (PPO) to 25\% (DQN). On the
+validation year only PPO improves (5.4\% to 8.8\%); DQN stays near 4\%, and
+Q-learning (9.5\% to 6.2\%) and SARSA (8.7\% to 1.1\%) get worse. Most of
+what the value-based agents learn is specific to the training years.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{learning_curves}
+\caption{Experiment~1 learning curves, averaged over 600 runs per algorithm.
+Left: greedy return on the validation year every 5{,}000 steps. Right: return
+of the training episodes, which explore and use the training years.}
+\label{fig:curves}
+\end{figure}
+
+\input{tables/rq23}
+
+\paragraph{RQ2: training diversity.}
+At the same budget, sharing leaves the return unchanged (Table~\ref{tab:rq23},
+left: all differences within 1.5 points, intervals including zero), though
+it raises the seed spread of Q-learning and PPO by about 2 points and lowers
+SARSA's by 1.9. With 20 times the training the outcome depends on the
+algorithm: DQN gains 7.5 points [+4.2, +11.7], ahead in all six years;
+Q-learning loses 6.0, behind in all six; SARSA and PPO do not change. DQN's
+gain comes with a rise in its share of stock from 53\% to 82\%, and it only
+ties the twin that holds that much (+0.3 [$-$2.1, +2.2]); the 2M-step SARSA
+stays almost always in cash. No shared model beats buy-and-hold or leads its
+twin by more than 0.3 points.
+
+\paragraph{RQ3: generalization.}
+On the 10 unseen stocks (Table~\ref{tab:rq23}, right) Q-learning, DQN and
+PPO earn positive returns (except Q-learning at 2M steps). The 2M-step DQN
+comes closest to buy-and-hold ($-$2.5 [$-$6.8, +0.7]); every other model
+trails it with an interval excluding zero. None beats its twin: the 2M-step
+DQN ties it, and SARSA's tie is between two strategies that hold almost no
+stock. Returns on unseen stocks are within 1.7 points of those on the
+training stocks for every model, so the shared models lose nothing on new
+stocks, but what they carry over is a level of exposure, not a trading
+skill.
 
 % ---------------------------------------------------------------------
 \section{Discussion and Limitations}
