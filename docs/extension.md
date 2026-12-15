@@ -1,6 +1,6 @@
 # Final-project extension: design and decisions
 
-This document describes the experiments added after the December 2 presentation, following the team's "Final Project Extension" brief. It records every design decision, so that results can be checked against it. Results themselves are generated into `results_ext/report/` and are not copied here.
+This document describes the experiments added after the December 2 presentation, following the team's "Final Project Extension" brief. It records every design decision, so that results can be checked against it. Results are in `results_ext/` (raw runs) and `results_ext/report/` (generated tables and figures); the [main README](../README.md#4-results-so-far) summarizes the finished ones.
 
 The research focus is reinforcement learning; stock trading is the test environment. The extension asks three questions:
 
@@ -12,9 +12,9 @@ Nothing here assumes that RL beats simple rules, or that markets share a common 
 
 ## 0. Starting point and audit
 
-The presented experiment (walk-forward, next-open fills, dual MA baseline) was run from code on a teammate's `crossover_baseline` branch that was never pushed; GitHub `main` held only the earlier single-split experiment (results in `results/`, untouched by everything below). The walk-forward experiment was therefore **rebuilt** on this branch from the deck's description (slide 19) and kept as experiment `pre`.
+The presented experiment (walk-forward, next-open fills, dual MA baseline) was run from code on a teammate's local branch that was never pushed (the deck cites commit 85ff87b); GitHub `main` held only the earlier single-split experiment, described in [`original_experiment.md`](original_experiment.md) (results in `results/`, untouched by everything below). The walk-forward experiment was therefore **rebuilt** from the deck's description (slide 19) and kept as experiment `pre`.
 
-Acceptance check: buy-and-hold and the dual MA are deterministic, so they must reproduce the deck exactly. On AAPL, JPM and XOM, 2020-2025, the rebuild gives buy-and-hold +23.6% and dual MA +8.5% mean test return, 16.5 dual-MA trades and $167 of fees per year and 59.4% average exposure, all as on slides 11 and 16, and every stock-year's price change matches slide 5. The RL agents use the same settings as the deck, but their numbers cannot match exactly because the training code and seeds differ in detail.
+Acceptance check: buy-and-hold and the dual MA are deterministic, so they must reproduce the deck exactly. On AAPL, JPM and XOM, 2020-2025, the rebuild gives buy-and-hold +23.6% and dual MA +8.5% mean test return, 16.5 dual-MA trades and $167 of fees per year and 59.4% average exposure, all as on slides 11 and 16, and every stock-year's price change matches slide 5. The RL agents use the same settings as the deck. Q-learning (+13.6%) and SARSA (+5.1%) match it exactly; DQN (+5.2% vs +7.0%) and the two ensembles (equal-weight +15.6% vs +14.9%, weighted +12.5% vs +11.3%) differ by up to 2 points, as expected when neural-network training code is rewritten. The weighted ensemble gave one agent more than half the weight in 83 of 90 runs (deck: 84 of 90). The ranking of the methods is the same.
 
 ## 1. Stock universe (`experiments/sample_universe.py`, `src/universe.py`)
 
@@ -104,9 +104,9 @@ python experiments/run_extension.py --exp exp2 --budget total --stage fixed
 python experiments/run_extension.py --stage report
 ```
 
-Training is resumable (finished jobs are skipped). Raw outputs per run (`runs/`, `paths/` with daily values and actions, `logs/`) are kept; models are not committed.
+Training is resumable (finished jobs are skipped). Raw outputs per run are kept: `runs/` (metrics), `paths/` (daily values and actions) and the learning curves, packed into one `logs.csv.gz` per experiment by the report stage. Models are not committed. File formats: [`results_ext/README.md`](../results_ext/README.md).
 
 ## 8. Not yet done
 
-- The feature ablation (SPY return, VIX, relative volume, MA signal; brief Section 6) comes after the core experiments, as the brief requires.
+- **Feature ablation** (brief Section 6). The code and data are ready (`--features extended`; features and bins in `FeatureConfig`, `src/ext_config.py`; SPY and VIX in `data/market/`) and tested for look-ahead. It runs after the core experiments, as the brief requires, starting with `exp1` and `exp2_per_model`; the 2,000,000-step budget is optional because of its cost.
 - Results from the teammate's Codex runs were not available and are not used; every number in the report comes from these runs.
