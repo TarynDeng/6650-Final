@@ -154,7 +154,7 @@ One episode trades one stock, starting with $10,000 in cash.
 | Q-learning | Tabular, value-based, off-policy | 135 states: each market feature in 3 bins (cut points from training data) × 5 position levels | step size 0.05, epsilon-greedy | [`src/tabular_rl.py`](src/tabular_rl.py) |
 | SARSA | Tabular, value-based, on-policy | Same 135 states | step size 0.05, epsilon-greedy | [`src/tabular_rl.py`](src/tabular_rl.py) |
 | DQN | Neural network, value-based, off-policy | The 4 features, standardized with training statistics | 64-64 network, replay buffer, target network, epsilon-greedy | [`src/deep_rl.py`](src/deep_rl.py) |
-| PPO | Neural network, actor-critic, on-policy | Same as DQN | 64-64 tanh actor and critic, rollouts of 2,048 steps, clip 0.2, GAE λ 0.95, entropy 0.01; common defaults, not tuned | [`src/ppo.py`](src/ppo.py) |
+| PPO | Neural network, actor-critic, on-policy | Same as DQN | shared 64-64 tanh network with policy and value heads, rollouts of 2,048 steps, clip 0.2, GAE λ 0.95, entropy 0.01; common defaults, not tuned | [`src/ppo.py`](src/ppo.py) |
 
 ### Training ([`src/training.py`](src/training.py), [`src/multistock.py`](src/multistock.py))
 
