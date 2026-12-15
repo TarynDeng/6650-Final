@@ -45,19 +45,15 @@ Group 9, DSAN 6650, Georgetown University}
 
 % ---------------------------------------------------------------------
 \begin{abstract}
-We compare four reinforcement learning algorithms, Q-learning, SARSA, DQN
-and PPO, as daily traders of single stocks, and ask how they learn, whether
-training one model on many stocks helps, and whether that model can trade
-stocks it never saw. The stocks are 30 S\&P~500 members of 2015 sampled by
+We compare four reinforcement learning algorithms, Q-learning, SARSA, DQN, and PPO, as daily traders of single stocks, and ask how they learn, whether
+training one model on many stocks helps, and whether that model can trade stocks it has never seen. The stocks are 30 S\&P~500 members of 2015 sampled by
 sector, 20 for training and 10 held out, and every model is tested
 walk-forward on the years 2020--2025 against buy-and-hold, a moving-average
 rule and a fixed-exposure baseline that holds the agent's own average share
-of stock. No algorithm beats buy-and-hold or its fixed-exposure twin, even
+of stock. Not one algorithm beats buy-and-hold or its fixed-exposure twin, even
 when the trained models are re-evaluated without fees; their returns follow
 how much stock they hold, not when they trade. PPO trades least and is the
-only agent whose validation return improves during training. A shared model
-matches the stock-specific ones at the same budget; with twenty times the
-training only DQN improves, by holding more stock. On the unseen stocks the
+only agent whose validation return improves during training. A shared model is comparable to the stock-specific ones at the same budget; with twenty times the training, only DQN improves, by holding more stock. On the unseen stocks the
 shared models earn about as much as on the training stocks, but again no more
 than their fixed-exposure twins. Six test years and a survivor-biased sample
 limit these conclusions.
@@ -73,8 +69,7 @@ algorithms, not to build a trading system. Our presentation compared tabular
 and deep value-based agents on three stocks; here we widen the comparison and
 ask whether what the agents learn is specific to one stock or carries over.
 We ask three questions.
-\textbf{RQ1, learning performance:} how do Q-learning, SARSA, DQN and PPO
-compare in trading results, learning efficiency and stability, and does a
+\textbf{RQ1, learning performance:} how do Q-learning, SARSA, DQN, and PPO compare in trading results, efficiency of learning, and stability, and does a
 value-based or an actor-critic method do better in a noisy, changing
 environment?
 \textbf{RQ2, training diversity:} does one model trained on 20 stocks trade
@@ -85,7 +80,7 @@ saw, without further training?
 
 We make no assumption that RL beats simple rules or that stocks share a
 common pattern; both are tested. Three design choices guard the comparison.
-All algorithms share one environment, reward, budget and seeds. Every
+All algorithms share one environment, reward, budget, and seeds. Every
 model is tested on years after its training data in six walk-forward folds.
 And each agent is compared with a \emph{fixed-exposure} baseline that holds
 the same average share of stock, which separates timing skill from the
@@ -111,25 +106,21 @@ We use daily split- and dividend-adjusted prices from Yahoo Finance,
 with checksums because the provider re-adjusts history over time. The
 universe is the S\&P~500 as of 2015-01-01, the start of the first training
 year, with the GICS sectors of that time (10 sectors), taken from an archived
-member list and cross-checked against a second source. Within each sector
-the members are put in a random order (seed 42), and the first three with
+member list and cross-checked against a second source. Within each sector, the members are put in a random order (seed 42), and the first three with
 complete price data are kept: the first two for training and the third as an
 \emph{unseen} stock. This gives 30 stocks, 20 for training and 10 unseen. The
 list was fixed before any strategy ran on these stocks. Eighteen of the 48
 candidates reached in the draw were rejected, mostly companies acquired or
 delisted before the data were downloaded, so the sample is tilted towards
-survivors (Section~\ref{sec:discussion}). For comparison with the
-presentation we also rerun its three stocks, AAPL, JPM and XOM.
+survivors (Section~\ref{sec:discussion}). For comparison with the presentation, we also rerun it for three stocks, AAPL, JPM and XOM.
 
 \subsection{Trading Environment}
 An episode trades one stock from \$10{,}000 in cash, without leverage or
 short selling, with a 0.1\% fee on every trade and fractional shares. The
-agent decides after the close of day $t$ using data up to that close, the
-order fills at the open of day $t+1$, and the portfolio is valued at the
-close of day $t+1$. The observation is the 5-day and 20-day log return, the
+agent decides after the close of day $t$ using data up to that close; the order fills at the open of day $t+1$, and the portfolio is valued at the
+close of day $t+1$. The observation is the 5-day and 20-day log returns, the
 20-day volatility of daily log returns, and the share of the portfolio held
-in stock. Nine actions set direction and size together: hold; buy with 25,
-50, 75 or 100\% of the cash; or sell 25, 50, 75 or 100\% of the shares. The
+in stock. Nine actions set direction and size together: hold; buy with 25, 50, 75, or 100\% of the cash; or sell 25, 50, 75, or 100\% of the shares. The
 reward is the daily log return of the portfolio value $V_t$ after fees,
 \begin{equation}
 r_t = \ln\!\left(V_{t+1}/V_t\right),
@@ -194,8 +185,7 @@ one test year is a \emph{stock-year}.
 
 \paragraph{Experiments.} \emph{Experiment~1} trains one model per training
 stock (20 stocks $\times$ 6 folds $\times$ 5 seeds $\times$ 4 algorithms =
-2{,}400 models) and answers RQ1. \emph{Experiment~2} trains one shared model
-per algorithm, fold and seed, at each budget, and is compared with
+2{,}400 models) and answers RQ1. \emph{Experiment~2} trains one shared model per algorithm, fold, and seed, at each budget, and is compared with
 Experiment~1 on the same stocks and years (RQ2). \emph{Experiment~3}
 evaluates the Experiment~2 models on the unseen stocks against the same
 baselines (RQ3). Two checks reuse Experiment~1: its trained models are
@@ -226,7 +216,7 @@ percentage points.
 \input{tables/rq1}
 
 \paragraph{RQ1: learning performance.}
-No algorithm beats buy-and-hold (Table~\ref{tab:rq1}): the paired gaps
+Not one algorithm beats buy-and-hold (Table~\ref{tab:rq1}): the paired gaps
 range from 6.6 points (Q-learning) to 12.2 (SARSA), all excluding zero.
 Q-learning and PPO are level with the dual moving average; DQN and SARSA
 trail it. Q-learning beats SARSA by 5.6 points [+2.4, +9.2], ahead in all six
@@ -266,8 +256,7 @@ of the training episodes, which explore and use the training years.}
 At the same budget, sharing leaves the return unchanged (Table~\ref{tab:rq23},
 left: all differences within 1.5 points, intervals including zero), though
 it raises the seed spread of Q-learning and PPO by about 2 points and lowers
-SARSA's by 1.9. With 20 times the training the outcome depends on the
-algorithm: DQN gains 7.5 points [+4.2, +11.7], ahead in all six years;
+SARSA's by 1.9. With 20 times the training the result depends on the algorithm: DQN gains 7.5 points [+4.2, +11.7], ahead in all six years;
 Q-learning loses 6.0, behind in all six; SARSA and PPO do not change. DQN's
 gain comes with a rise in its share of stock from 53\% to 82\%, and it only
 ties the twin that holds that much (+0.3 [$-$2.1, +2.2]); the 2M-step SARSA
@@ -294,9 +283,9 @@ exposure to the stock. An agent that holds 70\% stock in a rising market
 earns roughly what a constant 70\% share would, minus what its trading costs.
 The learning curves suggest why: the training-year return keeps rising while
 the validation return does not, so the agents fit patterns of the training
-years that do not recur. With three noisy features of the recent price, a
+years that do not repeat. With three noisy features of the recent price, a
 daily decision and 4 to 9 years of training data, there is little stable
-signal to learn, which matches the long-standing difficulty of beating
+signal to learn, which is consistent with the long-standing difficulty of beating
 simple rules in liquid stocks.
 
 The algorithms still differ in how they fail. PPO samples from a stochastic
@@ -323,28 +312,23 @@ only six test years, and stocks in the same year are correlated, so the
 effective sample is far smaller than the number of stock-years. Ensemble
 weights and fixed-exposure targets rest on a single validation year, which
 often behaves differently from the following test year. No algorithm was
-tuned, and equal environment steps do not mean equal learning: DQN makes a
-64-sample update every step and PPO ten passes over every rollout, while the
+tuned, and equal environment steps do not mean the same amount of learning: DQN makes a 64-sample update every step and PPO runs ten passes over every rollout, while the
 tabular agents make one table update. The market model has no bid-ask spread
-or price impact. Half of the test stock-years rose by more than 10\% (62 of
-120) and a fifth fell by as much (25), a mix that favours staying invested. The feature ablation covers
+or price impact. Half of the test stock-years rose by more than 10\% (62 of 120), and a fifth fell by as much (25), a mix that favors staying invested. The feature ablation covers
 Experiment~1 only and ran on another machine: the tabular agents reproduce
 exactly there, but DQN and PPO do not, so their ablation differences also
-contain run-to-run variation. Finally, the presented experiment's code was
-lost and had to be rebuilt from its description; its deterministic parts
+contain run-to-run variation. Finally, the code for the presented experiment was lost and had to be rebuilt from its description; its deterministic parts
 match exactly.
 
 % ---------------------------------------------------------------------
 \section{Conclusion}
 \label{sec:conclusion}
-On 30 sampled stocks and six walk-forward test years, none of the four
-algorithms trades better than holding a fixed share of stock (RQ1); PPO is
+On 30 sampled stocks and six walk-forward test years, none of the four methods trades better than holding a fixed share of stock (RQ1); PPO is
 the most economical and the only one that keeps improving out of sample.
 Training one model on 20 stocks does not help at the same budget and helps
 only DQN, through exposure, at twenty times the budget (RQ2). The shared
 models carry their exposure, not a skill, to unseen stocks (RQ3). A
-survivorship-free sample, more test years, tuning and a reward that
-penalizes risk or trading are the natural next steps.
+survivorship-free sample, more test years, tuning, and a reward that penalizes risk or trading are the natural following steps.
 
 % ---------------------------------------------------------------------
 \bibliographystyle{plainnat}
