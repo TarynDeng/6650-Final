@@ -1,6 +1,8 @@
-# Results
+# Results of the original experiment
 
-The **tables, learning-curve logs and run manifest** of the reported run are committed, so every number in the README, slides and paper can be checked from a fresh clone. Trained models and figures are not committed (re-create them with the commands in the main README).
+> These are the results of the **original single-split experiment** (train 2015-2021, validate 2022, test 2023-2025, three stocks), described in [`docs/original_experiment.md`](../docs/original_experiment.md). They are kept unchanged for reference. The current experiments write to [`results_ext/`](../results_ext/README.md).
+
+The **tables, learning-curve logs and run manifest** of the reported run are committed, so every number in `docs/original_experiment.md` can be checked from a fresh clone. Trained models and figures are not committed (re-create them with the commands in `docs/original_experiment.md`).
 
 ```
 results/
@@ -24,4 +26,4 @@ Phase 1 first checks the price data, then deletes the previous run's `models/`, 
 - `tables/phase{1,2}_{val,test}.csv`: one row per method, stock, seed and year: terminal return and loss, loss category, trades, fees, `avg_position` (average share of capital in stock), final value, and the share of steps on each action (`freq_a0` … `freq_a8`).
 - `tables/phase2_weights.csv`: each ensemble's weights, the validation returns they came from, the top-weighted member and whether it holds more than half the weight.
 - `tables/phase2_tiebreak_sensitivity.csv`: the equal-weight ensemble's test return under alternative tie-break rules (a robustness check; the reported rule was fixed in advance).
-- `tables/phase3_*.csv`: all test rows (`phase3_test.csv`) and summaries by method, stock and year, seed stability, paired comparisons, and trading behavior. The main README, Section 7, explains every column.
+- `tables/phase3_*.csv`: all test rows (`phase3_test.csv`) and summaries by method, stock and year, seed stability, paired comparisons, and trading behavior. `docs/original_experiment.md` explains how the summaries count.
