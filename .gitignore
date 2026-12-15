@@ -88,3 +88,9 @@ results_ext/*/logs/
 
 # CRSP data from WRDS (experiments/fetch_wrds.py): licensed, never committed or uploaded
 data/crsp/
+
+# Beat-buy-and-hold study: per-stock outputs can derive from licensed CRSP prices;
+# only the group-level summary is meant to be shared
+results_bh*/*
+!results_bh/summary/
+results_bh/summary/stock_years.csv

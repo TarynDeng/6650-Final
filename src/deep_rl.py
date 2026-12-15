@@ -109,8 +109,9 @@ class DQNAgent:
     name = "dqn"
 
     def __init__(self, standardizer: Standardizer, *, gamma: float,
-                 cfg: DQNConfig | None = None, seed: int | None = None):
+                 cfg: DQNConfig | None = None, seed: int | None = None, n_actions: int = N_ACTIONS):
         cfg = cfg or DQNConfig()
+        self.n_actions = n_actions
         self.standardizer = standardizer
         self.gamma = gamma
         self.cfg = cfg
@@ -121,7 +122,7 @@ class DQNAgent:
         if seed is not None:
             torch.manual_seed(seed)
         dim = standardizer.obs_dim
-        self.policy_net = QNetwork(dim, N_ACTIONS, cfg.hidden_sizes)
+        self.policy_net = QNetwork(dim, n_actions, cfg.hidden_sizes)
         self.target_net = copy.deepcopy(self.policy_net)
         self.optimizer = torch.optim.AdamW(self.policy_net.parameters(), lr=cfg.lr, amsgrad=True)
         self.loss_fn = nn.SmoothL1Loss()  # Huber loss
@@ -137,7 +138,7 @@ class DQNAgent:
 
     def act(self, obs, explore: bool = True) -> int:
         if explore and self.rng.random() < self.epsilon:
-            return int(self.rng.integers(N_ACTIONS))
+            return int(self.rng.integers(self.n_actions))
         return int(np.argmax(self.q_values(obs)))
 
     def update(self, obs, action, reward, next_obs, next_action, terminated,

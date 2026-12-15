@@ -15,9 +15,9 @@ echo "== system packages"
 if command -v apt-get >/dev/null; then
   APT="sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -qq"
   $APT update
-  $APT install -y openjdk-17-jre-headless git curl python3-pip
+  $APT install -y openjdk-17-jre-headless git curl rsync python3-pip
 else
-  sudo dnf install -y -q java-17-amazon-corretto-headless git python3-pip
+  sudo dnf install -y -q java-17-amazon-corretto-headless git rsync python3-pip
 fi
 
 echo "== Python 3.12"

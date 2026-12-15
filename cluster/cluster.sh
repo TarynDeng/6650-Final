@@ -4,6 +4,7 @@
 #   ./cluster.sh start    start the Spark master here and a Spark worker on every worker
 #   ./cluster.sh status   show the workers the master can see
 #   ./cluster.sh stop     stop all Spark processes (the EC2 machines keep running)
+#   ./cluster.sh sync     copy ~/6650-Final (code and data/bh, not results) to every worker
 # The workers' PRIVATE IPs go in ~/workers.txt, one per line.
 set -euo pipefail
 
@@ -87,10 +88,21 @@ cmd_stop() {
   bash -c "$DAEMON stop org.apache.spark.deploy.master.Master 1" || true
 }
 
+cmd_sync() {
+  local ip
+  for ip in $(workers); do
+    rsync -az --delete --exclude '.git' --exclude 'results*' --exclude 'data/crsp' \
+      -e "ssh ${SSH_OPTS[*]}" "$HOME/6650-Final/" "$NODE_USER@$ip:6650-Final/" &&
+      echo "synced $ip" &
+  done
+  wait
+}
+
 case "${1:-}" in
   setup) cmd_setup ;;
   start) cmd_start ;;
   status) cmd_status ;;
   stop) cmd_stop ;;
-  *) echo "usage: $0 setup|start|status|stop" >&2; exit 2 ;;
+  sync) cmd_sync ;;
+  *) echo "usage: $0 setup|start|status|stop|sync" >&2; exit 2 ;;
 esac
