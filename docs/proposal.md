@@ -6,9 +6,14 @@ DSAN 6650 (Reinforcement Learning), Final Project
 
 > **Status: draft.** This document is an English translation and reorganization of the team's original project outline. Items marked **(tentative)** are not final. Equations marked **(reconstructed)** were lost when the outline was exported to plain text; they have been rewritten in standard notation from the surrounding text, and **the team should confirm them**. Content marked *added during repo setup* is not in the original outline. The full list of open questions is in [Section 12](#12-open-decisions).
 
-> **Plan vs. implementation.** This document is the original plan and is kept as written. Where the implementation made a concrete choice, a note marked **Implemented** says what was built. The current defaults and their status are in the [README, Section 8](../README.md#8-decisions-and-their-status).
+> **This is the original plan (November 2026), kept as written.** The project has moved on in two steps:
 >
-> | Plan | Implemented (placeholder defaults in `src/config.py`) |
+> 1. **First version** (before the presentation): built as planned, with the choices in the table below. Described in [`original_experiment.md`](original_experiment.md).
+> 2. **Current design** (presented December 2, extended afterwards): walk-forward testing over six test years instead of one split, orders filled at the next open, a dual moving-average baseline, 30 S&P 500 stocks sampled by sector, PPO as a fourth algorithm, a shared multi-stock model and a test on unseen stocks. The research questions changed accordingly (learning performance, training diversity, generalization). Described in [`extension.md`](extension.md) and the [README](../README.md); current decisions in [README, Section 8](../README.md#8-decisions).
+>
+> Notes marked **Implemented** below refer to the first version.
+>
+> | Plan | First version (placeholder defaults in `src/config.py`) |
 > |---|---|
 > | Existing trading environment such as Gym Trading Env | Small custom Gymnasium environment (`src/environment.py`), tested |
 > | About 3 stocks, 8–10 years | AAPL, JPM, XOM; Yahoo Finance adjusted prices, 2015–2025 (11 years), committed with checksums |
@@ -354,7 +359,7 @@ Suggested code layout (the original plan; the actual layout is in the [README, S
 
 ## 12. Open Decisions
 
-Each item now has a placeholder default in `src/config.py`; the current values and whether the team has confirmed them are tracked in the [README, Section 8](../README.md#8-decisions-and-their-status). The original list:
+Each item got a placeholder default in the first version (see [`original_experiment.md`](original_experiment.md#3-decisions-at-the-time)); the current decisions are in the [README, Section 8](../README.md#8-decisions). The original list:
 
 - Historical data source, final stock list, and date range. *Default: yfinance; AAPL, JPM, XOM; 2015–2025.*
 - Choice of trading environment. *Default: custom Gymnasium environment.*
