@@ -11,7 +11,7 @@ We train four RL algorithms (Q-learning, SARSA, DQN and PPO) to trade one stock 
 | | |
 |---|---|
 | **Status** | All code works and is tested. Every experiment is finished (3,000 trained models) and committed in [`results_ext/`](results_ext/README.md), with the report tables and figures in [`results_ext/report/`](results_ext/report/summary.md). |
-| **Still to do** | Feature ablation (code ready, not run); results, discussion and conclusion of the paper |
+| **Still to do** | Results, discussion and conclusion of the paper; the feature ablation covers Experiment 1 only |
 | **Design and decisions** | [`docs/extension.md`](docs/extension.md) (every decision, with the reasons and the limitations) |
 | **First version** | [`docs/original_experiment.md`](docs/original_experiment.md) (single split, before the presentation; results in [`results/`](results/README.md)) |
 | **Original plan** | [`docs/proposal.md`](docs/proposal.md) |
@@ -80,7 +80,7 @@ bash experiments/run_all_extension.sh
 | **RQ2** Training diversity | Does one model trained on 20 stocks trade those stocks better than one model per stock, at a controlled training budget? | Experiment 2 vs Experiment 1 |
 | **RQ3** Generalization | Can the shared model trade 10 stocks it never saw, without further training? Does this differ between algorithms? | Experiment 3 (the Experiment 2 models on unseen stocks) |
 
-Supporting analyses: the weighted vs equal-weight ensembles of the presented experiment, results by market regime, and (next) a feature ablation. None of this assumes that RL beats simple rules or that stocks share a common pattern; the experiments test both.
+Supporting analyses: the weighted vs equal-weight ensembles of the presented experiment, results by market regime, and a feature ablation on Experiment 1. None of this assumes that RL beats simple rules or that stocks share a common pattern; the experiments test both.
 
 ---
 
@@ -251,6 +251,21 @@ Buy-and-hold +11.6% and dual MA +1.7% on these stocks. Differences in points wit
 - The dual MA does badly on these 10 stocks (+1.7%); five of the eight shared models are ahead of it, but only DQN at 2M steps with an interval above zero.
 - Per-sector results are in `results_ext/report/rq3_by_sector.csv`; each sector has only one unseen stock and six years, so they are not interpreted.
 
+### Feature ablation: four more state features (Experiment 1, 120 stock-years)
+
+The same 2,400 stock-specific runs with SPY's 20-day return, the VIX level, relative volume and the MA5/MA20 gap added to the state (seven features instead of three; 2,160 states instead of 135 for the tabular agents). Run by a teammate on another machine.
+
+| Algorithm | Original features | Extended features | Difference (95% interval) | Stock-years ahead | Share in stock | Fees per year |
+|---|---:|---:|---|---:|---|---|
+| Q-learning | +6.3% | +0.1% | **−6.2 (−8.2 to −4.3)** | 45 / 120 | 73% → 53% | $340 → $527 |
+| SARSA | +0.7% | −0.0% | −0.7 (−3.1 to +1.7) | 49 / 120 | 36% → 47% | $346 → $527 |
+| DQN | +2.5% | +2.4% | −0.1 (−1.4 to +1.5) | 55 / 120 | 53% → 54% | $417 → $425 |
+| PPO | +6.0% | +4.9% | −1.1 (−5.0 to +1.8) | 62 / 120 | 65% → 59% | $82 → $147 |
+
+- **More market information does not help any algorithm.** Three differences are within about one point with intervals around zero; Q-learning loses 6.2 points and is behind in all six test years.
+- Q-learning's table grows 16 times while its training stays at 100,000 steps, so most states are visited rarely. It trades more ($527 of fees instead of $340) and holds less stock; this fits a table too sparse to learn from, though the runs do not test that directly.
+- **Reproducibility check.** Q-learning and SARSA, rerun here, match the teammate's results exactly, so the code and data are the same. DQN and PPO are exactly reproducible on one machine but not across machines (floating-point differences grow during training), so for them the extended-minus-original difference also contains the kind of variation a different seed would cause. It is averaged over five seeds and 120 stock-years, and both differences are small.
+
 ### Robustness: the same trained models at other fees
 
 Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% per trade (training used 0.1%). Mean test return, Experiment 1 (one model per stock, 120 stock-years):
@@ -397,6 +412,6 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 
 | Deliverable | Where | Status |
 |---|---|---|
-| Reproducible code | this repository | done; the feature ablation is ready to run |
+| Reproducible code | this repository | done |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
 | Research paper, 4-6 pages | [`paper/`](paper/) | introduction, methods, setup and limitations written for the walk-forward design; results, discussion and conclusion to do; deadline and template to be confirmed |
