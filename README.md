@@ -10,8 +10,8 @@ We train four RL algorithms (Q-learning, SARSA, DQN and PPO) to trade one stock 
 
 | | |
 |---|---|
-| **Status** | All code works and is tested. The presented experiment (`pre`), Experiment 1 and the 100,000-step shared model are finished and committed in [`results_ext/`](results_ext/README.md); the 2,000,000-step shared model is still training. |
-| **Still to do** | Finish `exp2_total` and generate the report tables; feature ablation; rewrite the paper for the walk-forward design |
+| **Status** | All code works and is tested. Every experiment is finished (3,000 trained models) and committed in [`results_ext/`](results_ext/README.md), with the report tables and figures in [`results_ext/report/`](results_ext/report/summary.md). |
+| **Still to do** | Feature ablation (code ready, not run); results, discussion and conclusion of the paper |
 | **Design and decisions** | [`docs/extension.md`](docs/extension.md) (every decision, with the reasons and the limitations) |
 | **First version** | [`docs/original_experiment.md`](docs/original_experiment.md) (single split, before the presentation; results in [`results/`](results/README.md)) |
 | **Original plan** | [`docs/proposal.md`](docs/proposal.md) |
@@ -179,9 +179,9 @@ Per stock-year: terminal return, Sharpe ratio (zero risk-free rate), maximum dra
 
 ---
 
-## 4. Results so far
+## 4. Results
 
-Mean test return over stock-years, after averaging the five seeds. 95% intervals resample the six test years. Finished runs only; the RQ2 and RQ3 tables follow when `exp2_total` finishes.
+Mean test return over stock-years, after averaging the five seeds. 95% intervals resample the six test years. All tables: [`results_ext/report/summary.md`](results_ext/report/summary.md).
 
 ### The presented experiment, rebuilt (AAPL, JPM, XOM; 18 stock-years)
 
@@ -217,6 +217,56 @@ Fixed-exposure twins: Q-learning's +10.4%, PPO's +9.2%, DQN's +7.5%, SARSA's +4.
 - **Every algorithm trails its own fixed-exposure twin** (by 3.2 to 5.0 points on the 20 stocks, and on the presented stocks too). Their returns are explained by how much stock they hold on average; their day-to-day timing loses money after fees.
 - Q-learning and PPO are about even with the dual moving average on the 20 stocks; DQN and SARSA trail it. PPO beats DQN in 82 of 120 stock-years and Q-learning beats DQN in 67.
 - DQN varies most between seeds (13.8 points) and trades the most; PPO trades far less than the value-based agents (about 60 trades and $82 of fees a year, against 84 to 133 trades and $340 to $417).
+
+### RQ2: one shared model for 20 stocks vs one model per stock (same 120 stock-years)
+
+| Algorithm | One model per stock | Shared, 100k steps | Difference | Shared, 2M steps | Difference | 2M: stock-years ahead |
+|---|---:|---:|---|---:|---|---:|
+| Q-learning | +6.3% | +5.6% | −0.6 (−3.2 to +2.2) | +0.2% | **−6.0 (−10.4 to −2.2)** | 42 / 120 |
+| SARSA | +0.7% | −0.8% | −1.5 (−4.8 to +1.6) | +0.1% | −0.6 (−4.4 to +3.3) | 60 / 120 |
+| DQN | +2.5% | +2.4% | −0.1 (−1.1 to +0.8) | +10.0% | **+7.5 (+4.2 to +11.7)** | 87 / 120 |
+| PPO | +6.0% | +6.2% | +0.2 (−4.4 to +3.3) | +5.2% | −0.8 (−3.1 to +1.4) | 63 / 120 |
+
+Differences in points, shared minus stock-specific, with 95% intervals. The 100k-step shared model gets the same training as one stock-specific model; the 2M-step model as much as all 20 together.
+
+- **At the same budget, sharing changes nothing measurable**: every difference is within ±1.5 points and every interval includes zero.
+- **With 20 times the training, the result depends on the algorithm.** DQN gains 7.5 points and is ahead in all six test years. Q-learning loses 6 points (behind in all six years). SARSA and PPO do not change.
+- **DQN's gain comes from holding more stock, not from better timing.** Its average share in stock rises from 53% to 82%, and it only ties the fixed-exposure baseline that holds that much (+0.3 points, −2.1 to +2.2). The 2M-step SARSA ends up almost always in cash (3.5% in stock on average).
+- All eight shared models trail buy-and-hold (+12.9%), and none is ahead of its fixed-exposure twin by more than 0.3 points.
+
+### RQ3: the shared models on 10 unseen stocks (60 stock-years)
+
+| Algorithm | Shared, 100k steps | vs buy-and-hold | vs fixed exposure | Shared, 2M steps | vs buy-and-hold | vs fixed exposure |
+|---|---:|---|---|---:|---|---|
+| Q-learning | +7.1% | −4.5 (−7.1 to −2.4) | −2.9 (−4.6 to −1.7) | −0.2% | −11.8 (−16.5 to −7.8) | −5.1 (−6.5 to −3.8) |
+| SARSA | +0.1% | −11.6 (−18.5 to −5.5) | −0.4 (−2.4 to +1.6) | +0.2% | −11.5 (−20.1 to −3.7) | +0.2 (−0.2 to +0.5) |
+| DQN | +3.2% | −8.5 (−12.8 to −4.2) | −2.6 (−3.9 to −1.2) | +9.1% | −2.5 (−6.8 to +0.7) | +0.4 (−1.1 to +2.1) |
+| PPO | +7.3% | −4.4 (−6.0 to −2.8) | −1.7 (−4.4 to +0.4) | +6.9% | −4.7 (−7.9 to −2.4) | −2.1 (−4.2 to +0.1) |
+
+Buy-and-hold +11.6% and dual MA +1.7% on these stocks. Differences in points with 95% intervals.
+
+- **Every shared model makes money on stocks it never saw except Q-learning at 2M steps, but none beats buy-and-hold** (DQN at 2M comes closest, 2.5 points behind, and its interval reaches +0.7).
+- **None beats its fixed-exposure twin either**; the best, DQN and SARSA at 2M steps, tie theirs. A positive return on unseen stocks is therefore not evidence of a transferable trading skill: holding the same average amount of stock does as well.
+- Returns on unseen stocks are about as high as on the training stocks (within 1.7 points for every model), so there is no sign of overfitting to the training stocks, but there is also no skill to lose.
+- The dual MA does badly on these 10 stocks (+1.7%); five of the eight shared models are ahead of it, but only DQN at 2M steps with an interval above zero.
+- Per-sector results are in `results_ext/report/rq3_by_sector.csv`; each sector has only one unseen stock and six years, so they are not interpreted.
+
+### Robustness: the same trained models at other fees
+
+Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% per trade (training used 0.1%). Mean test return, Experiment 1 (one model per stock, 120 stock-years):
+
+| Method | 0% | 0.05% | 0.1% (trained) | 0.2% | 0.5% |
+|---|---:|---:|---:|---:|---:|
+| Buy-and-hold | +13.0% | +13.0% | +12.9% | +12.8% | +12.4% |
+| Q-learning | +9.9% | +8.1% | +6.3% | +2.8% | −6.7% |
+| PPO | +6.9% | +6.4% | +6.0% | +5.1% | +2.6% |
+| DQN | +6.9% | +4.6% | +2.5% | −1.7% | −13.1% |
+| SARSA | +4.3% | +2.5% | +0.7% | −2.8% | −12.4% |
+| Dual MA (5/20) | +8.3% | +7.4% | +6.6% | +5.0% | +0.2% |
+
+- **Even with no fees at all, no algorithm beats its fixed-exposure twin** (differences −0.6 to −2.5 points, every interval includes zero) or buy-and-hold. Fees explain most of the gap to the twin, but removing them does not reveal timing skill.
+- The value-based agents trade so often that their ranking depends on the fee: at 0.5%, DQN, SARSA and Q-learning lose money while PPO, which trades least, keeps +2.6%. The 2M-step shared DQN trades little and is barely affected (+9.5% at 0%, +7.6% at 0.5% on the unseen stocks).
+- All tables, including the shared models on unseen stocks: `results_ext/report/fees_mean_return.csv` and `fees_vs_fixed.csv`.
 
 ---
 
@@ -347,6 +397,6 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 
 | Deliverable | Where | Status |
 |---|---|---|
-| Reproducible code | this repository | done; `exp2_total` and the ablation still running |
+| Reproducible code | this repository | done; the feature ablation is ready to run |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
 | Research paper, 4-6 pages | [`paper/`](paper/) | to be rewritten for the walk-forward design; deadline and template to be confirmed |
