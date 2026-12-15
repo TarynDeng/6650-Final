@@ -84,6 +84,10 @@ Per stock-year: cumulative return, Sharpe ratio (daily log returns, zero risk-fr
 
 The unit of analysis is a stock-year after averaging the five seeds; seeds are never treated as independent samples. Confidence intervals resample whole test years (cluster bootstrap), because stocks in the same year move together. With six test years, these intervals are rough.
 
+## 6b. Robustness to the trading fee (`src/ext_robust.py`)
+
+The models are trained at a 0.1% fee. `--stage fees` reloads every finished model, without retraining, and evaluates its test year at fees of 0, 0.05, 0.1, 0.2 and 0.5%, together with buy-and-hold, the dual MA and the fixed-exposure baselines (targets unchanged). The report shows each method's mean return per fee and whether the RL agents beat their fixed-exposure twins at each fee. This measures how much the conclusions depend on the cost assumption, not how an agent trained at another fee would behave. Results by market regime (up, sideways, down) and, for the unseen stocks, by sector are part of the report as well.
+
 ## 7. Reproducing
 
 `experiments/run_all_extension.sh` runs every stage below in order. On 12 cores (10 workers) the core experiments take about 7 to 9 hours, mostly DQN (about 2 minutes per 100,000-step run).

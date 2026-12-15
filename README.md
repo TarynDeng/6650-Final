@@ -273,6 +273,7 @@ Fixed-exposure twins: Q-learning's +10.4%, PPO's +9.2%, DQN's +7.5%, SARSA's +4.
 | `--stage baselines` | Buy-and-hold and dual MA on every stock (`pre` and `exp1`; `exp2` reuses `exp1`'s) |
 | `--stage ensembles` | Weighted and equal-weight ensembles (`pre` only) |
 | `--stage fixed` | Fixed-exposure baselines, from the trained models' validation exposure |
+| `--stage fees` | Robustness: re-evaluates every saved model and the baselines on the test years at fees of 0 to 0.5% (no retraining) |
 | `--stage report` | Tables, figures and `summary.md` in `results_ext/report/` |
 
 | Option | Meaning | Default |
