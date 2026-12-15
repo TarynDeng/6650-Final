@@ -4,7 +4,7 @@
     python paper/make_assets.py
 
 Creates paper/tables/rq1.tex, paper/tables/rq23.tex and
-paper/figures/learning_curves.png. Every number comes from the report CSVs.
+paper/figures/ (learning curves, exposure vs timing, fee curves). Every number comes from the report CSVs.
 """
 
 import shutil
@@ -111,8 +111,10 @@ def main() -> None:
     (OUT / "figures").mkdir(exist_ok=True)
     (OUT / "tables" / "rq1.tex").write_text(rq1_table())
     (OUT / "tables" / "rq23.tex").write_text(rq23_table())
-    shutil.copy(REP / "figures" / "learning_curves.png", OUT / "figures" / "learning_curves.png")
-    print("Wrote paper/tables/rq1.tex, paper/tables/rq23.tex, paper/figures/learning_curves.png")
+    figs = ["learning_curves", "exposure_vs_timing", "fee_curves"]
+    for f in figs:
+        shutil.copy(REP / "figures" / f"{f}.png", OUT / "figures" / f"{f}.png")
+    print("Wrote paper/tables/rq1.tex, paper/tables/rq23.tex and", ", ".join(f"{f}.png" for f in figs))
 
 
 if __name__ == "__main__":

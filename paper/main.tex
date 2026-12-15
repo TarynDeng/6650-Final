@@ -27,6 +27,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage[numbers]{natbib}
+\usepackage[section]{placeins} % floats stay within their section
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{figures/}}
@@ -230,13 +231,14 @@ years, and PPO beats DQN by 3.5 [+1.3, +5.7]. The value-based agents trade 84
 to 133 times a year, PPO 60 times. DQN is the least stable across seeds
 (13.8 points of spread, against 7.9 to 9.3).
 
-Every agent trails its fixed-exposure twin, by 3.2 (PPO) to 5.0 points
-(DQN), with intervals excluding zero for the value-based agents; on the
+Every agent trails its fixed-exposure twin (Figure~\ref{fig:exposure},
+left), by 3.2 (PPO) to 5.0 points (DQN), with intervals excluding zero for the value-based agents; on the
 presented stocks Q-learning returns +13.6\% and its twin +20.6\%. Without
 fees the value-based agents' gaps shrink below one point but none turns
-positive (last column): fees explain most of the shortfall, and no timing
-skill appears. At 0.5\% per trade the value-based agents lose 6.7 to 13.1\%
-while PPO keeps +2.6\%. Four more state features (SPY's 20-day return, VIX,
+positive (last column; Figure~\ref{fig:exposure}, right): fees explain most
+of the shortfall, and no timing skill appears. At 0.5\% per trade the
+value-based agents lose 6.7 to 13.1\% while PPO keeps +2.6\%
+(Figure~\ref{fig:fees}). Four more state features (SPY's 20-day return, VIX,
 relative volume, MA5/MA20 gap) help no algorithm: DQN, SARSA and PPO change
 by $-$0.1 to $-$1.1 points (intervals include zero), and Q-learning, whose
 table grows from 135 to 2{,}160 states, loses 6.2 [$-$8.2, $-$4.3].
@@ -247,7 +249,28 @@ validation year only PPO improves (5.4\% to 8.8\%); DQN stays near 4\%, and
 Q-learning (9.5\% to 6.2\%) and SARSA (8.7\% to 1.1\%) get worse. Most of
 what the value-based agents learn is specific to the training years.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{exposure_vs_timing}
+\caption{Return against average share in stock, Experiment~1 (120
+stock-years). Each arrow runs from an algorithm's fixed-exposure twin
+(square) to the agent (circle); the dashed line joins all cash and
+buy-and-hold, and the twins, which hold a constant share, lie close to it.
+Left: the training fee. Right: the same trained models and twins
+re-evaluated without fees.}
+\label{fig:exposure}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.7\linewidth]{fee_curves}
+\caption{Mean test return of the Experiment~1 models and the baselines
+re-evaluated at other fees, without retraining (120 stock-years). Dotted
+line: the 0.1\% fee used in training.}
+\label{fig:fees}
+\end{figure}
+
+\begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth]{learning_curves}
 \caption{Experiment~1 learning curves, averaged over 600 runs per algorithm.
@@ -285,7 +308,7 @@ skill.
 \label{sec:discussion}
 The clearest result is negative: across algorithms, training schemes, fees
 and feature sets, the agents' returns are explained by their average
-exposure to the stock. An agent that holds 70\% stock in a rising market
+exposure to the stock (Figure~\ref{fig:exposure}). An agent that holds 70\% stock in a rising market
 earns roughly what a constant 70\% share would, minus what its trading costs.
 The learning curves suggest why: the training-year return keeps rising while
 the validation return does not, so the agents fit patterns of the training
