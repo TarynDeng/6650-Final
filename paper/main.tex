@@ -1,10 +1,16 @@
 % =====================================================================
-% DSAN 6650 Final Project: Research Paper (4-6 pages)
+% DSAN 6650 Final Project: Research Paper (limit: 4-6 pages)
 %
-% Methods and setup describe the implemented code (src/config.py holds every
-% setting). Result tables and figures are generated from results/ by
-%   python paper/make_assets.py
-% Red TODOs mark the prose the team still has to write.
+% Describes the walk-forward experiments (docs/extension.md has every
+% decision). Introduction, methods, setup and limitations are written;
+% red TODOs mark what waits for the final results (abstract, results,
+% discussion, conclusion). Result tables and figures will be generated
+% from results_ext/ by  python paper/make_assets.py
+%
+% Page budget (11pt, 1in margins), aiming at 6 pages including references:
+%   Introduction ~0.6 | Methods ~1.6 | Setup ~0.5 | Results ~2.0
+%   Discussion and limitations ~0.6 | Conclusion ~0.2 | References ~0.4
+% If the limit excludes references, the results may take ~0.4 more.
 %
 % Build:   cd paper && latexmk -pdf main.tex
 % Clean:   latexmk -c
@@ -29,8 +35,8 @@
 % Visible TODO marker; remove before submission.
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
 
-\title{Comparative Study of Shallow and Deep Reinforcement Learning\\
-Algorithms in Stock Trading with Performance-Based Weighted Ensemble}
+\title{Reinforcement Learning in Stock Trading:\\
+Learning Performance, Training Diversity and Generalization}
 \author{\todo{Team member names}\\DSAN 6650, Georgetown University}
 \date{\todo{Submission date}}
 
@@ -39,164 +45,209 @@ Algorithms in Stock Trading with Performance-Based Weighted Ensemble}
 
 % ---------------------------------------------------------------------
 \begin{abstract}
-\todo{150--200 words, written last: the question (shallow vs.\ deep RL under
-identical conditions), methods (Q-learning, SARSA, DQN, a validation-weighted
-and an equal-weight ensemble), data (3 stocks, train 2015--2021, validation
-2022, test 2023--2025), the main results from Tables~\ref{tab:main}
-and~\ref{tab:paired}, and the main limitation (9 correlated stock-years).}
+\todo{150--200 words, written last: the three questions; four algorithms
+(Q-learning, SARSA, DQN, PPO) on 30 S\&P 500 stocks sampled by sector;
+walk-forward testing on 2020--2025 against buy-and-hold, a moving-average rule
+and fixed-exposure baselines; the main result per question; the main
+limitations (six test years, survivorship bias).}
 \end{abstract}
 
 % ---------------------------------------------------------------------
 \section{Introduction}
 \label{sec:intro}
-\todo{Motivation: trading as a controlled, noisy testbed for comparing RL
-algorithms, not a goal in itself. The four research questions: RQ1
-performance, RQ2 terminal losses, RQ3 learning and stability across seeds,
-RQ4 the weighted ensemble. Related work in two or three sentences:
-Q-learning~\cite{watkins1992q}, SARSA~\cite{rummery1994online},
-DQN~\cite{mnih2015human}, see~\cite{sutton2018reinforcement}; RL for trading
-\cite{moody2001learning,deng2017deep}; ensembles of DRL trading agents
-selected by validation performance~\cite{yang2020ensemble}.}
+Daily stock trading is a convenient testbed for reinforcement learning (RL):
+the data are real and plentiful, rewards are noisy, the environment changes
+over time, and simple rules are hard to beat. We use it to study the
+algorithms, not to build a trading system. Our presentation compared tabular
+and deep value-based agents on three stocks; here we widen the comparison and
+ask whether what the agents learn is specific to one stock or carries over.
+We ask three questions.
+\textbf{RQ1, learning performance:} how do Q-learning, SARSA, DQN and PPO
+compare in trading results, learning efficiency and stability, and does a
+value-based or an actor-critic method do better in a noisy, changing
+environment?
+\textbf{RQ2, training diversity:} does one model trained on 20 stocks trade
+those stocks better than a separate model per stock, at a controlled training
+budget?
+\textbf{RQ3, generalization:} can that shared model trade 10 stocks it never
+saw, without further training?
+
+We make no assumption that RL beats simple rules or that stocks share a
+common pattern; both are tested. Three design choices guard the comparison.
+All algorithms share one environment, reward, budget and seeds. Every
+model is tested on years after its training data in six walk-forward folds.
+And each agent is compared with a \emph{fixed-exposure} baseline that holds
+the same average share of stock, which separates timing skill from the
+amount of market exposure.
+
+\paragraph{Related work.}
+Q-learning~\cite{watkins1992q} and SARSA~\cite{rummery1994online} are the
+classic tabular methods~\cite{sutton2018reinforcement}; DQN~\cite{mnih2015human}
+replaces the table with a neural network, and PPO~\cite{schulman2017proximal}
+is a widely used actor-critic method. RL has been applied to trading since
+\citet{moody2001learning}, with deep variants by \citet{deng2017deep} and
+validation-selected ensembles of deep agents by \citet{yang2020ensemble}.
+Moving-average rules are a standard technical benchmark~\cite{brock1992simple},
+and samples restricted to surviving firms overstate performance~\cite{brown1992survivorship}.
 
 % ---------------------------------------------------------------------
 \section{Methods}
 \label{sec:methods}
 
-\subsection{Data and Trading Environment}
-We use daily split- and dividend-adjusted prices from Yahoo Finance for
-AAPL, JPM and XOM (technology, banking, energy). The price files are
-committed with checksums, because the provider re-adjusts history over time.
-An episode trades one stock starting from \$10{,}000 in cash, with no
-leverage and no short selling, and a 0.1\% fee on every trade. On day $t$
-the agent observes features computed from closes up to $t$, its order fills
-at the close of day $t$, and the portfolio is valued at the close of day
-$t+1$, so no future information is used.
+\subsection{Data and Stock Universe}
+We use daily split- and dividend-adjusted prices from Yahoo Finance,
+2014-10 to 2025-12 (the 2014 quarter only warms up the features), committed
+with checksums because the provider re-adjusts history over time. The
+universe is the S\&P~500 as of 2015-01-01, the start of the first training
+year, with the GICS sectors of that time (10 sectors), taken from an archived
+member list and cross-checked against a second source. Within each sector
+the members are put in a random order (seed 42), and the first three with
+complete price data are kept: the first two for training and the third as an
+\emph{unseen} stock. This gives 30 stocks, 20 for training and 10 unseen. The
+list was fixed before any strategy ran on these stocks. Eighteen of the 48
+candidates reached in the draw were rejected, mostly companies acquired or
+delisted before the data were downloaded, so the sample is tilted towards
+survivors (Section~\ref{sec:discussion}). For comparison with the
+presentation we also rerun its three stocks, AAPL, JPM and XOM.
 
-\subsection{State, Actions and Reward}
-The observation is the 5-day and 20-day log return, the 20-day volatility
-of daily log returns, and the share of the portfolio held in stock. The
-tabular agents cut each market feature into 3 quantile bins fitted on the
-training years and the position share into 5 levels (135 states); DQN uses
-the four numbers, standardized with training-year statistics. The 9 actions
-(Table~\ref{tab:actions}) choose direction and size together. The reward is
-the daily log return of the portfolio value $V_t$ (cash plus shares, after
-fees):
+\subsection{Trading Environment}
+An episode trades one stock from \$10{,}000 in cash, without leverage or
+short selling, with a 0.1\% fee on every trade and fractional shares. The
+agent decides after the close of day $t$ using data up to that close, the
+order fills at the open of day $t+1$, and the portfolio is valued at the
+close of day $t+1$. The observation is the 5-day and 20-day log return, the
+20-day volatility of daily log returns, and the share of the portfolio held
+in stock. Nine actions set direction and size together: hold; buy with 25,
+50, 75 or 100\% of the cash; or sell 25, 50, 75 or 100\% of the shares. The
+reward is the daily log return of the portfolio value $V_t$ after fees,
 \begin{equation}
-r_t = \ln\!\left(\frac{V_{t+1}}{V_t}\right).
+r_t = \ln\!\left(V_{t+1}/V_t\right),
 \label{eq:reward}
 \end{equation}
-The undiscounted rewards of an episode sum to $\ln(V_T/V_0)$; the agents
-maximize the discounted sum with $\gamma = 0.99$, an effective horizon of
-about 100 trading days.
+so the undiscounted rewards of an episode sum to $\ln(V_T/V_0)$. All agents
+maximize the discounted sum with $\gamma = 0.99$.
 
-\begin{table}[t]
-\centering
-\caption{Discrete trade-sizing actions.}
-\label{tab:actions}
-\begin{tabular}{cl@{\hskip 2em}cl}
-\toprule
-Action & Operation & Action & Operation \\
-\midrule
-0 & Hold & & \\
-1 & Buy with 25\% of cash & 5 & Sell 25\% of holdings \\
-2 & Buy with 50\% of cash & 6 & Sell 50\% of holdings \\
-3 & Buy with 75\% of cash & 7 & Sell 75\% of holdings \\
-4 & Buy with 100\% of cash & 8 & Sell 100\% of holdings \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Algorithms}
+\textbf{Q-learning} (off-policy) and \textbf{SARSA} (on-policy) use a table
+over 135 states: each market feature is cut into 3 bins at cut points
+estimated on the training rows, times 5 levels of the stock share; the step
+size is 0.05. \textbf{DQN} uses the four features standardized with
+training-row statistics, a 64--64 ReLU network, a 50{,}000-transition replay
+buffer, minibatches of 64, a learning rate of $5\times10^{-4}$ and a soft
+target update with rate 0.005. These three use $\epsilon$-greedy exploration,
+with $\epsilon$ falling linearly from 1 to 0.05 over the first half of a
+model's steps. \textbf{PPO}~\cite{schulman2017proximal} uses the same inputs
+as DQN, a shared 64--64 tanh network with a policy head and a value head, rollouts of 2{,}048
+steps, 10 epochs of minibatches of 64, clipping at 0.2, generalized advantage
+estimation~\cite{schulman2016high} with $\lambda = 0.95$, an entropy
+coefficient of 0.01 and a learning rate of $3\times10^{-4}$. It explores by
+sampling its policy. No hyperparameters were tuned; PPO uses common defaults
+and the other three the settings of our presentation. Episodes that end
+because a 252-day window ends are treated as truncated, not terminal, so the
+value targets bootstrap.
 
-\subsection{Algorithms and Training}
-Q-learning and SARSA use a step size of 0.05. DQN uses a 64--64 ReLU
-network, a 50{,}000-transition replay buffer, minibatches of 64, a learning
-rate of $5\times10^{-4}$ and a soft target-network update with rate 0.005,
-following our homework implementation. All three share one training loop:
-100{,}000 environment steps per run, episodes that are random 252-day windows
-of 2015--2021, $\epsilon$ decaying linearly from 1.0 to 0.05 over the first
-half of training, and 5 random seeds per stock. Every agent is evaluated
-with its final model; no hyperparameters were tuned.
+\subsection{Training}
+Each model trains for 100{,}000 environment steps on episodes that are
+random 252-day windows of its training years, with 5 seeds, and is evaluated
+greedily with its final weights; no checkpoint is chosen on validation data.
+A \emph{stock-specific} model trains on one stock. A \emph{shared} model
+trains on all 20 training stocks: each episode trades one of them with a
+fresh account, and stocks are drawn in shuffled cycles so that each gets the
+same number of episodes. Bins and standardization are then estimated on the
+pooled training rows of the 20 stocks. The shared model gets one of two
+budgets: 100{,}000 steps, the same as one stock-specific model, or
+2{,}000{,}000 steps, the same as all 20 stock-specific models together. In
+both, exploration spans the first half of training.
 
-\subsection{Ensembles}
-Each member's weight is a softmax over its terminal return $R_i$ on the 2022
-validation year, with temperature $T = 0.05$:
-\begin{equation}
-w_i = \frac{\exp(R_i/T)}{\sum_{j}\exp(R_j/T)}, \qquad
-a_t = \arg\max_{a} \sum_{i} w_i\,\mathbf{1}\!\left[\pi_i(s_t)=a\right].
-\label{eq:ensemble}
-\end{equation}
-Every member decides from the ensemble's own cash and position. Ties go to
-the action of the single highest-weight member, then to Hold, then to the
-lowest action number; this rule was fixed before any results were seen. The
-equal-weight ensemble ($w_i = 1/3$) is the control. With $T=0.05$ one member
-always received more than half the weight, so in our runs the weighted
-ensemble behaves exactly like the member that did best in 2022.
+\subsection{Baselines}
+\textbf{Buy-and-hold} invests all cash at the first open and pays the same
+fee. The \textbf{dual moving average} rule (5 and 20
+days)~\cite{brock1992simple} is fully invested when the 5-day average is
+above the 20-day average and in cash when it is below. For each algorithm,
+a \textbf{fixed-exposure} baseline holds the share of stock that algorithm
+held on average in the validation year, on the training stocks only, and
+rebalances with the same actions and fees. An agent that beats its
+fixed-exposure twin adds value through timing rather than through how much
+it holds.
 
 % ---------------------------------------------------------------------
 \section{Experimental Setup}
 \label{sec:setup}
-Training uses 2015--2021, the ensemble weights use 2022, and each of 2023,
-2024 and 2025 is a separate test year. One stock in one test year is a
-\emph{stock-year}; seeds are averaged within each stock-year because they
-repeat the same market, leaving 9 stock-years, which are themselves
-correlated within a year. We report terminal return $R_T=(V_T-V_0)/V_0$,
-the terminal-loss category at the end of each test year (profit or
-break-even; loss up to 20\%; 20--40\%; over 40\%), which is \emph{not} the
-maximum drawdown, the spread across seeds, and trading behavior (trades,
-fees, average share of capital in stock).
+\paragraph{Walk-forward folds.} For each test year $T = 2020, \dots, 2025$,
+models train on 2015 to $T-2$, the validation year is $T-1$, and the test
+year is $T$. Each evaluation year starts from the last trading day of the
+previous year, so the first order fills at the year's first open. Unseen
+stocks enter only as evaluation episodes in validation and test years; they
+never set bins, scaling, fixed-exposure targets or any choice. One stock in
+one test year is a \emph{stock-year}.
+
+\paragraph{Experiments.} \emph{Experiment~1} trains one model per training
+stock (20 stocks $\times$ 6 folds $\times$ 5 seeds $\times$ 4 algorithms =
+2{,}400 models) and answers RQ1. \emph{Experiment~2} trains one shared model
+per algorithm, fold and seed, at each budget, and is compared with
+Experiment~1 on the same stocks and years (RQ2). \emph{Experiment~3}
+evaluates the Experiment~2 models on the unseen stocks against the same
+baselines (RQ3). Finally, the presented experiment is rebuilt on AAPL, JPM
+and XOM, including its weighted and equal-weight ensembles of Q-learning,
+SARSA and DQN; its deterministic baselines reproduce the presented numbers
+exactly, and the learned agents within two percentage points.
+
+\paragraph{Metrics and statistics.} Per stock-year we record the terminal
+return $R_T = (V_T - V_0)/V_0$, the Sharpe ratio of daily log returns (zero
+risk-free rate, annualized), the maximum drawdown, the annualized
+volatility, the average share in stock, the fees and the turnover. Learning
+curves and the standard deviation across seeds measure learning efficiency
+and stability. The five seeds repeat the same market, so they are averaged
+within each stock-year before any comparison. Stocks in the same year move
+together, so 95\% intervals come from a bootstrap that resamples whole test
+years; with six years they are wide. Paired comparisons use the same
+stock-years for both methods.
 
 % ---------------------------------------------------------------------
 \section{Results}
 \label{sec:results}
+\todo{About two pages: one table and one paragraph per question, and at most
+two figures. Tables and figures from \texttt{python paper/make\_assets.py}.}
 
-\input{tables/main_results}
-\input{tables/paired}
+\paragraph{RQ1 (learning performance).}
+\todo{Experiment~1 table: mean return with 95\% interval, Sharpe, maximum
+drawdown, share in stock, fees, seed spread, and wins against the
+fixed-exposure twin. Learning-curve figure. Note the rebuilt presented
+experiment in one or two sentences.}
 
-\paragraph{RQ1 (performance).}
-\todo{From Table~\ref{tab:main} and~\ref{tab:paired}: no method beats
-buy-and-hold; Q-learning comes closest and beats DQN in most stock-years,
-but not on XOM; SARSA and DQN are about even. Explain with the average
-share of capital in stock and the fees.}
+\paragraph{RQ2 (training diversity).}
+\todo{Shared minus stock-specific, per algorithm and budget, on the same 120
+stock-years: return, Sharpe, seed spread.}
 
-\paragraph{RQ2 (terminal losses).}
-\todo{No episode lost more than 20\%; the agents lost in more episodes than
-buy-and-hold. Only XOM 2023 was a falling stock-year, so RQ2 needs more
-falling markets.}
-
-\paragraph{RQ3 (learning and stability).}
-\todo{Seed spread (Table~\ref{tab:main}) and Figure~\ref{fig:learning}: DQN
-varies most across seeds; validation curves do not improve steadily, and on
-XOM the tabular agents get worse with training.}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{learning_curves}
-\caption{Return on the 2022 validation year during training (mean $\pm$
-std over 5 seeds). Dashed: buy-and-hold.}
-\label{fig:learning}
-\end{figure}
-
-\paragraph{RQ4 (ensemble).}
-\todo{The weighted ensemble copies the member that did best in 2022, which
-was rarely the best in 2023--2025; the equal-weight vote does much better.
-Report the tie-break sensitivity (results/tables/phase2\_tiebreak\_sensitivity.csv).}
+\paragraph{RQ3 (generalization).}
+\todo{Experiment~3 table: unseen stocks against buy-and-hold, dual MA and
+fixed exposure; the gap between seen and unseen stocks; per sector if space
+allows.}
 
 % ---------------------------------------------------------------------
 \section{Discussion and Limitations}
 \label{sec:discussion}
-\todo{Interpretation, then these limitations: 9 correlated stock-years and a
-mostly rising test market; one validation year whose regime differed from
-the test years; no hyperparameter tuning; DQN sees continuous features while
-the tabular agents see 135 states, and DQN makes a 64-sample update per step
-versus one tabular update, so ``shallow vs.\ deep'' is confounded with
-representation and update budget; $\gamma=0.99$ optimizes a shorter horizon
-than the one-year metric; no bid-ask spread or price impact; no claim that
-any agent converged to an optimal policy.}
+\todo{Interpretation of the results (half of this section).}
+
+\paragraph{Limitations.}
+The sample is restricted to companies with prices available today: delisted
+or acquired members of 2015 had to be rejected, which flatters buy-and-hold
+and any strategy that stays invested~\cite{brown1992survivorship}. There are
+only six test years, and stocks in the same year are correlated, so the
+effective sample is far smaller than the number of stock-years. Ensemble
+weights and fixed-exposure targets rest on a single validation year, which
+often behaves differently from the following test year. No algorithm was
+tuned, and equal environment steps do not mean equal learning: DQN makes a
+64-sample update every step and PPO ten passes over every rollout, while the
+tabular agents make one table update. The market model has no bid-ask spread
+or price impact. Finally, the presented experiment's code was lost and had to
+be rebuilt from its description; its deterministic parts match exactly.
 
 % ---------------------------------------------------------------------
 \section{Conclusion}
 \label{sec:conclusion}
-\todo{One sentence per research question; future work (more stocks and
-falling markets, tuning, DQN on the discrete states).}
+\todo{One sentence per research question; future work (feature ablation,
+tuning, a survivorship-free sample).}
 
 % ---------------------------------------------------------------------
 \bibliographystyle{plainnat}
