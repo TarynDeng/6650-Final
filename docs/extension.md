@@ -112,5 +112,5 @@ Training is resumable (finished jobs are skipped). Raw outputs per run are kept:
 
 ## 8. Not yet done
 
-- **Feature ablation** (brief Section 6). The code and data are ready (`--features extended`; features and bins in `FeatureConfig`, `src/ext_config.py`; SPY and VIX in `data/market/`) and tested for look-ahead. It runs after the core experiments, as the brief requires, starting with `exp1` and `exp2_per_model`; the 2,000,000-step budget is optional because of its cost.
+- **Feature ablation on the shared models.** The ablation (brief Section 6; `--features extended`, features and bins in `FeatureConfig`, `src/ext_config.py`, SPY and VIX in `data/market/`) was run for Experiment 1 only (`results_ext/exp1_extended/`, 2,400 runs, on a teammate's machine). The shared models (`exp2_per_model`, `exp2_total`) were not rerun with extended features. Q-learning and SARSA rerun here reproduce the teammate's runs exactly; DQN and PPO are reproducible on one machine but not across machines, so their paired differences also include run-to-run variation.
 - Results from the teammate's Codex runs were not available and are not used; every number in the report comes from these runs.
