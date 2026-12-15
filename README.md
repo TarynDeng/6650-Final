@@ -2,7 +2,7 @@
 
 **Reinforcement Learning in Stock Trading: Learning Performance, Training Diversity and Generalization**
 
-DSAN 6650 (Reinforcement Learning), Final Project.
+DSAN 6650 (Reinforcement Learning), Final Project. Group 9: Shuchen Liu, Jieyu Deng, Yixuan He, Zizheng Wang.
 
 [![tests](https://github.com/TarynDeng/6650-Final/actions/workflows/tests.yml/badge.svg)](https://github.com/TarynDeng/6650-Final/actions/workflows/tests.yml)
 
@@ -10,20 +10,20 @@ We train four RL algorithms (Q-learning, SARSA, DQN and PPO) to trade one stock 
 
 | | |
 |---|---|
-| **Status** | All code works and is tested. Every experiment is finished (3,000 trained models) and committed in [`results_ext/`](results_ext/README.md), with the report tables and figures in [`results_ext/report/`](results_ext/report/summary.md). |
+| **Status** | All code works and is tested. Every experiment is finished (3,000 trained models, plus 2,400 for the feature ablation) and committed in [`results_ext/`](results_ext/README.md), with the report tables and figures in [`results_ext/report/`](results_ext/report/summary.md). |
 | **Still to do** | Team review of the paper draft; the feature ablation covers Experiment 1 only |
 | **Design and decisions** | [`docs/extension.md`](docs/extension.md) (every decision, with the reasons and the limitations) |
 | **First version** | [`docs/original_experiment.md`](docs/original_experiment.md) (single split, before the presentation; results in [`results/`](results/README.md)) |
 | **Original plan** | [`docs/proposal.md`](docs/proposal.md) |
 | **Slides** | [`slides/`](slides/README.md) |
-| **Paper (LaTeX)** | [`paper/main.tex`](paper/main.tex) (still describes the first version) |
+| **Paper (LaTeX)** | [`paper/main.tex`](paper/main.tex): full draft of the final paper on the current experiments; build with `cd paper && latexmk -pdf main.tex` |
 
 ## Contents
 
 1. [Quick start](#1-quick-start)
 2. [Research questions](#2-research-questions)
 3. [How the experiment works](#3-how-the-experiment-works)
-4. [Results so far](#4-results-so-far)
+4. [Results](#4-results)
 5. [Repository layout](#5-repository-layout)
 6. [Running experiments](#6-running-experiments)
 7. [Output files](#7-output-files)
@@ -309,7 +309,8 @@ Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% p
 │   ├── ext_run.py          # experiments as job lists, parallel runner, baseline stages
 │   ├── ext_ensembles.py    # ensembles of the presented experiment
 │   ├── ext_stats.py        # stock-year summaries, year-cluster bootstrap, paired comparisons
-│   ├── ext_report.py       # report tables (RQ1-RQ3, ablation)
+│   ├── ext_robust.py       # fee robustness: saved models re-evaluated at other fees
+│   ├── ext_report.py       # report tables (RQ1-RQ3, ablation, fees)
 │   ├── ext_plots.py        # report figures
 │   └── ensemble.py, evaluation.py, runs.py, phases.py, report.py, plots.py   # shared pieces and the first version's pipeline
 ├── experiments/
@@ -323,7 +324,7 @@ Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% p
 ├── results/               # results of the first version, kept unchanged
 ├── docs/                  # design, first version, original plan, slide plan
 ├── slides/                # presentation decks
-└── paper/                 # LaTeX paper
+└── paper/                 # LaTeX paper; make_assets.py builds its tables and figure from results_ext/report/
 ```
 
 ---
@@ -341,6 +342,8 @@ Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% p
 | `--stage fees` | Robustness: re-evaluates every saved model and the baselines on the test years at fees of 0 to 0.5% (no retraining) |
 | `--stage report` | Tables, figures and `summary.md` in `results_ext/report/` |
 
+`run_all_extension.sh` does not include the feature ablation; run it separately (below). After a new report, `python paper/make_assets.py` refreshes the paper's tables and figure.
+
 | Option | Meaning | Default |
 |---|---|---|
 | `--exp {pre,exp1,exp2}` | Which experiment | required except for `report` |
@@ -350,7 +353,7 @@ Every trained model was re-evaluated, without retraining, at fees of 0 to 0.5% p
 | `--workers N` | Parallel processes | 10 |
 | `--results-dir PATH` | Where outputs go | `results_ext/` |
 
-**Feature ablation.** The same experiments with `--features extended` add SPY's 20-day return, the VIX level, relative volume and the MA5/MA20 gap to the state (2 bins each for the tabular agents: 2,160 states). The report then adds paired extended-minus-original tables. For example:
+**Feature ablation** (done for Experiment 1, in `results_ext/exp1_extended/`). The same experiments with `--features extended` add SPY's 20-day return, the VIX level, relative volume and the MA5/MA20 gap to the state (2 bins each for the tabular agents: 2,160 states). The report then adds paired extended-minus-original tables. For example:
 
 ```bash
 python experiments/run_extension.py --exp exp1 --features extended --stage train
@@ -388,12 +391,14 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 
 ## 9. Known limitations
 
-- **Survivorship bias.** Yahoo Finance has no prices for companies that were later acquired or went bankrupt, so 18 of the 48 candidates drawn were rejected. The sample favours companies that still trade, which flatters buy-and-hold and any strategy that stays invested.
+- **Survivorship bias.** Yahoo Finance has no prices for companies that were later acquired or went bankrupt, so 18 of the 48 candidates drawn were rejected. The sample favors companies that still trade, which flatters buy-and-hold and any strategy that stays invested.
 - **Few, correlated test years.** Six test years, and stocks in the same year move together, so the effective sample is much smaller than the number of stock-years. The confidence intervals are rough.
 - **One validation year per fold.** Ensemble weights and fixed-exposure targets come from a single year, which often behaves differently from the test year.
 - **No tuning.** All settings are defaults; PPO and DQN in particular might do better with tuned settings.
 - **Equal steps, not equal learning.** DQN makes a 64-sample update every step, PPO 10 passes over each rollout, the tabular agents one table update per step.
 - **Simple market model.** No bid-ask spread or price impact; one stock per account.
+- **Mostly rising test years.** Half of the 120 test stock-years rose by more than 10% (62) and a fifth fell by as much (25), which favors staying invested.
+- **Ablation on Experiment 1 only, on another machine.** The shared models were not rerun with the extra features. Tabular agents reproduce exactly across machines; DQN and PPO do not, so their ablation differences include run-to-run variation.
 - **Rebuilt, not recovered.** The presented experiment's code was never pushed; it was rebuilt from the deck's description. Deterministic parts match exactly, learned agents closely.
 
 ---
@@ -414,4 +419,4 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 |---|---|---|
 | Reproducible code | this repository | done |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
-| Research paper, 4-6 pages | [`paper/`](paper/) | full draft, about 4.5 pages of text plus figures, tables and references (7 pages in all); template and page rules to be confirmed |
+| Research paper, 4-6 pages | [`paper/`](paper/) | full draft: about 4.5 pages of text, not counting references, figures and tables (7 pages in all); course template to be confirmed |
