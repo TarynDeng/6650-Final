@@ -31,6 +31,12 @@
 
 \graphicspath{{figures/}}
 
+% Abstract at full text width and body font size (the article default
+% indents it on both sides and sets it one size smaller).
+\renewenvironment{abstract}
+  {\par\noindent\textbf{Abstract.}\ \ignorespaces}
+  {\par\medskip}
+
 % Visible TODO marker; remove before submission.
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
 
