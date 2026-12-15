@@ -33,3 +33,13 @@ jobs:
           python experiments/run_experiments.py --phase 2 --results-dir /tmp/smoke
           python experiments/run_experiments.py --phase 3 --results-dir /tmp/smoke
           python -c "import pandas as pd; m = pd.read_csv('/tmp/smoke/tables/phase3_summary_by_method.csv')['method']; assert len(m) == 6, list(m)"
+      - name: Smoke-run the walk-forward pipeline (two training stocks, one unseen, one fold)
+        run: |
+          A="--tickers BBY ROST AZO --folds 2023 --seeds 0 --steps 3000 --workers 2 --results-dir /tmp/ext_smoke"
+          python experiments/run_extension.py --exp exp1 --stage train $A
+          python experiments/run_extension.py --exp exp1 --stage baselines $A
+          python experiments/run_extension.py --exp exp1 --stage fixed $A
+          python experiments/run_extension.py --exp exp2 --budget per_model --stage train $A
+          python experiments/run_extension.py --exp exp2 --budget per_model --stage fixed $A
+          python experiments/run_extension.py --stage report --results-dir /tmp/ext_smoke
+          python -c "import pandas as pd; d = pd.read_csv('/tmp/ext_smoke/report/rq3_summary.csv'); assert {'ppo', 'dqn', 'buy_and_hold'} <= set(d['method']), d"
