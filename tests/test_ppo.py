@@ -1,6 +1,7 @@
 """PPO: advantages, truncation bootstrap, learning on a trivial problem, persistence."""
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from src.deep_rl import Standardizer
@@ -59,3 +60,20 @@ def test_ppo_save_and_load_give_the_same_greedy_actions(tmp_path):
     other, _ = _agent(seed=9)
     other.load(tmp_path / "p.pt")
     assert other.act(obs, explore=False) == agent.act(obs, explore=False)
+
+
+@pytest.mark.parametrize("algo", ["qlearning", "dqn", "ppo"])
+def test_saved_models_reload_to_the_same_test_result(tmp_path, algo):
+    from src.ext_jobs import run_job
+    from src.ext_robust import fee_rows_for_run, finished_runs
+    from src.universe import UNIVERSE_DIR
+
+    job = {"exp": "exp1", "algo": algo, "train": ["BBY"], "eval": ["BBY"], "fold": 2023, "seed": 0,
+           "steps": 600, "raw_dir": str(UNIVERSE_DIR), "features": "original"}
+    name = run_job(job, str(tmp_path))
+    runs = pd.read_csv(tmp_path / "exp1" / "runs" / f"{name}.csv")
+    (run,) = finished_runs(runs)
+    assert run["name"] == name
+    (row,) = fee_rows_for_run(run, str(tmp_path), str(UNIVERSE_DIR), fees=(0.001,))
+    original = runs.loc[runs["split"] == "test", "terminal_return"].item()
+    assert row["terminal_return"] == pytest.approx(original, abs=1e-9)

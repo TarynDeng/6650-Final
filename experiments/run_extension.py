@@ -9,6 +9,7 @@ Usage::
     python experiments/run_extension.py --exp exp1 --stage train      # stock-specific, new universe
     python experiments/run_extension.py --exp exp2 --budget per_model --stage train
     python experiments/run_extension.py --exp exp2 --budget total --stage train
+    python experiments/run_extension.py --exp exp1 --stage fees       # robustness to the fee
     python experiments/run_extension.py --stage report                # tables and figures
 
 ``--seeds``, ``--folds``, ``--algos``, ``--steps`` and ``--tickers`` shrink a run
@@ -32,7 +33,7 @@ from src.ext_jobs import ALGOS  # noqa: E402
 from src.ext_run import exp_name, exp_tickers, make_jobs, run_baselines, run_fixed, run_jobs  # noqa: E402
 from src.universe import UNIVERSE_DIR, load_universe  # noqa: E402
 
-STAGES = ("train", "baselines", "fixed", "ensembles", "report")
+STAGES = ("train", "baselines", "fixed", "ensembles", "fees", "report")
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -86,6 +87,12 @@ def main(argv=None) -> None:
     elif args.stage == "ensembles":
         from src.ext_ensembles import run_ensembles
         run_ensembles(str(args.results_dir), raw_dir, name)
+    elif args.stage == "fees":  # robustness: re-evaluate trained models at other fees
+        from src.ext_robust import run_fee_sensitivity
+        from src.ext_run import exposure_targets, load_runs
+        runs = load_runs(str(args.results_dir), name)
+        run_fee_sensitivity(name, runs, exposure_targets(runs), raw_dir, str(args.results_dir),
+                            args.workers)
 
 
 if __name__ == "__main__":
