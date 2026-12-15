@@ -11,7 +11,7 @@ We train four RL algorithms (Q-learning, SARSA, DQN and PPO) to trade one stock 
 | | |
 |---|---|
 | **Status** | All code works and is tested. Every experiment is finished (3,000 trained models) and committed in [`results_ext/`](results_ext/README.md), with the report tables and figures in [`results_ext/report/`](results_ext/report/summary.md). |
-| **Still to do** | Abstract, discussion and conclusion of the paper; the feature ablation covers Experiment 1 only |
+| **Still to do** | Team review of the paper draft; the feature ablation covers Experiment 1 only |
 | **Design and decisions** | [`docs/extension.md`](docs/extension.md) (every decision, with the reasons and the limitations) |
 | **First version** | [`docs/original_experiment.md`](docs/original_experiment.md) (single split, before the presentation; results in [`results/`](results/README.md)) |
 | **Original plan** | [`docs/proposal.md`](docs/proposal.md) |
@@ -414,4 +414,4 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 |---|---|---|
 | Reproducible code | this repository | done |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
-| Research paper, 4-6 pages | [`paper/`](paper/) | introduction, methods, setup, results and limitations written (6 pages); abstract, discussion and conclusion to do; deadline and template to be confirmed |
+| Research paper, 4-6 pages | [`paper/`](paper/) | full draft, 6 pages with references; team names and date to fill in; deadline and template to be confirmed |
