@@ -50,7 +50,10 @@ def pack_logs(root: Path, name: str) -> Path | None:
     if not files:
         return None
     out = root / name / "logs.csv.gz"
-    pd.concat((pd.read_csv(f) for f in files), ignore_index=True).to_csv(out, index=False)
+    if out.exists() and out.stat().st_mtime >= max(f.stat().st_mtime for f in files):
+        return out  # up to date; rewriting would only change the gzip header
+    pd.concat((pd.read_csv(f) for f in files), ignore_index=True).to_csv(
+        out, index=False, compression={"method": "gzip", "mtime": 0})
     return out
 
 
