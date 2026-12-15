@@ -22,6 +22,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{makecell}
 \usepackage[numbers]{natbib}
 \usepackage[section]{placeins} % floats stay within their section
 \usepackage[hidelinks]{hyperref}
@@ -46,48 +47,51 @@ Group 9, DSAN 6650, Georgetown University}
 
 % ---------------------------------------------------------------------
 \begin{abstract}
-We compare four reinforcement learning algorithms, Q-learning, SARSA, DQN, and PPO, as daily traders of single stocks, and ask how they learn, whether
-training one model on many stocks helps, and whether that model can trade stocks it has never seen. The stocks are 30 S\&P~500 members of 2015 sampled by
-sector, 20 for training and 10 held out, and every model is tested
-walk-forward on the years 2020--2025 against buy-and-hold, a moving-average
-rule and a fixed-exposure baseline that holds the agent's own average share
-of stock. Not one algorithm beats buy-and-hold or its fixed-exposure twin, even
-when the trained models are re-evaluated without fees; their returns follow
-how much stock they hold, not when they trade. PPO trades least and is the
-only agent whose validation return improves during training. A shared model is comparable to the stock-specific ones at the same budget; with twenty times the training, only DQN improves, by holding more stock. On the unseen stocks the
-shared models earn about as much as on the training stocks, but again no more
-than their fixed-exposure twins. Six test years and a survivor-biased sample
-limit these conclusions.
+We compare four reinforcement learning algorithms, Q-learning, SARSA, DQN, and PPO, as daily traders of single stocks, and ask how they learn, whether training one model on many stocks helps, and whether that model can trade stocks it has never seen. The stocks are 30 S\&P 500 members of 2015 sampled by sector, 20 for training and 10 held out, and every model is tested walk-forward on the years 2020–2025 against buy-and-hold, a moving-average rule and a fixed-exposure baseline based on the agent’s average stock exposure during validation.
+
+None of the four algorithms outperforms buy-and-hold in terms of average returns, and comparisons with fixed-exposure benchmarks reveal no reliable evidence of positive market-timing ability, even when transaction fees are removed. PPO trades least and is the only agent whose validation return improves during training. Expanding the state representation does not improve the performance of any algorithm. A shared model is comparable to the stock-specific ones at the same budget; with twenty times the training, only DQN improves, accompanied by increased stock exposure. On the unseen stocks the shared models earn about as much as on the training stocks, without demonstrating a consistent advantage over their fixed-exposure benchmarks.
+
+These findings highlight the distinction between the existence of profitable trading opportunities and the ability of reinforcement learning agents to identify and exploit them using limited observable information. Six test years and a survivor-biased sample limit these conclusions.
 \end{abstract}
 
 % ---------------------------------------------------------------------
 \section{Introduction}
 \label{sec:intro}
-Daily stock trading is a convenient testbed for reinforcement learning (RL):
-the data are real and plentiful, rewards are noisy, the environment changes
-over time, and simple rules are hard to beat. We use it to study the
-algorithms, not to build a trading system. Our presentation compared tabular
-and deep value-based agents on three stocks; here we widen the comparison and
-ask whether what the agents learn is specific to one stock or carries over.
+
+\subsection{Background and Motivation}
+\label{subsec:background}
+
+Daily stock trading is a convenient testbed for reinforcement learning (RL): the data are real and plentiful, rewards are noisy, the environment changes over time, and simple rules are hard to beat. We use it to study the algorithms, not to build a trading system.
+
+In our preliminary study, we compared tabular and deep value-based reinforcement learning agents on three individual stocks. The agents struggled to consistently outperform buy-and-hold, and some tended to maintain relatively high stock exposure. These observations raised an important question: were the agents learning effective trading decisions, or were their returns primarily driven by their participation in a rising market?
+
+We considered three potential factors that might limit learning performance: the information available in the state representation, the diversity of the training environments, and the learning mechanisms of the algorithms themselves. To investigate these possibilities, we extend our preliminary study by evaluating additional state features, expanding the stock universe across multiple sectors, training shared models across stocks, and introducing PPO as an actor-critic alternative to the value-based methods.
+
+Understanding these limitations is particularly relevant to researchers and practitioners developing automated financial decision-making systems. Positive returns alone may provide insufficient evidence of effective decision-making, especially when simpler strategies can achieve comparable performance with fewer transactions and lower computational costs.
+
 We ask three questions.
-\textbf{RQ1, learning performance:} how do Q-learning, SARSA, DQN, and PPO compare in trading results, efficiency of learning, and stability, and does a
+\subsection{Research Questions}
+\label{subsec:research-questions}
+
+\paragraph
+{RQ1, learning performance:} how do Q-learning, SARSA, DQN, and PPO compare in trading results, efficiency of learning, and stability, and does a
 value-based or an actor-critic method do better in a noisy, changing
 environment?
-\textbf{RQ2, training diversity:} does one model trained on 20 stocks trade
+\paragraph{RQ2, training diversity:} does one model trained on 20 stocks trade
 those stocks better than a separate model per stock, at a controlled training
 budget?
-\textbf{RQ3, generalization:} can that shared model trade 10 stocks it never
+\paragraph{RQ3, generalization:} can that shared model trade 10 stocks it never
 saw, without further training?
 
-We make no assumption that RL beats simple rules or that stocks share a
-common pattern; both are tested. Three design choices guard the comparison.
-All algorithms share one environment, reward, budget, and seeds. Every
-model is tested on years after its training data in six walk-forward folds.
-And each agent is compared with a \emph{fixed-exposure} baseline that holds
-the same average share of stock, which separates timing skill from the
-amount of market exposure.
+\subsection{Research Design and Contribution}
+\label{subsec:research Design and Contribution}
 
-\paragraph{Related work.}
+
+We make no assumption that RL beats simple rules or that stocks share a common pattern; both are tested. Three design choices guard the comparison. All algorithms share one environment, reward, budget, and seeds. Every model is tested on years after its training data in six walk-forward folds. Each agent is also compared with a fixed-exposure baseline based on its average stock allocation during validation, helping distinguish the contribution of market exposure from potential market-timing ability.
+
+Together, these comparisons allow us to examine whether improvements in observed performance reflect transferable decision-making skills or changes in investment behavior, such as holding a larger proportion of stock.
+
+\subsection{Related work.}
 Q-learning~\cite{watkins1992q} and SARSA~\cite{rummery1994online} are the
 classic tabular methods~\cite{sutton2018reinforcement}; DQN~\cite{mnih2015human}
 replaces the table with a neural network, and PPO~\cite{schulman2017proximal}
@@ -96,6 +100,10 @@ is a widely used actor-critic method. RL has been applied to trading since
 validation-selected ensembles of deep agents by \citet{yang2020ensemble}.
 Moving-average rules are a standard technical benchmark~\cite{brock1992simple},
 and samples restricted to surviving firms overstate performance~\cite{brown1992survivorship}.
+
+Recent studies have further examined the limitations of reinforcement learning in financial decision-making. \citet{kruthof2025deep} found that deep reinforcement learning did not systematically outperform a simple equal-weight portfolio benchmark and that high turnover substantially reduced performance under transaction costs. \citet{wang2026benchmarking} compared five actor-critic algorithms and found that the benefits of forward retraining varied across algorithms. \citet{lin2026beyond} further investigated why PPO struggled to outperform buy-and-hold, examining the roles of training duration, feature availability, model capacity, and optimization.
+
+Building on these approaches, our study focuses on how different reinforcement learning methods behave under a common experimental framework. In particular, we examine whether increasing training diversity and model complexity improves generalization, and whether observed returns can be attributed to effective market timing after accounting for stock exposure and transaction costs.
 
 % ---------------------------------------------------------------------
 \section{Methods}
@@ -169,9 +177,7 @@ days)~\cite{brock1992simple} is fully invested when the 5-day average is
 above the 20-day average and in cash when it is below. For each algorithm,
 a \textbf{fixed-exposure} baseline holds the share of stock that algorithm
 held on average in the validation year, on the training stocks only, and
-rebalances with the same actions and fees. An agent that beats its
-fixed-exposure twin adds value through timing rather than through how much
-it holds.
+rebalances with the same actions and fees. Comparing an agent with its fixed-exposure benchmark helps assess whether its trading decisions provide additional value beyond maintaining a similar level of market exposure.
 
 % ---------------------------------------------------------------------
 \section{Experimental Setup}
@@ -304,12 +310,12 @@ The clearest result is negative: across algorithms, training schemes, fees
 and feature sets, the agents' returns are explained by their average
 exposure to the stock (Figure~\ref{fig:exposure}). An agent that holds 70\% stock in a rising market
 earns roughly what a constant 70\% share would, minus what its trading costs.
-The learning curves suggest why: the training-year return keeps rising while
-the validation return does not, so the agents fit patterns of the training
-years that do not repeat. With three noisy features of the recent price, a
+The learning curves suggest that the value-based agents may fit patterns specific to the training years that do not consistently generalize to subsequent periods. This is consistent with the risk of reinforcement learning policies memorizing historical trading decisions in non-stationary financial environments discussed by \citet{yuan2026metatrader}. With three noisy features of the recent price, a
 daily decision and 4 to 9 years of training data, there is little stable
 signal to learn, which is consistent with the long-standing difficulty of beating
 simple rules in liquid stocks.
+
+The existence of profitable trading opportunities does not necessarily imply that these opportunities are learnable. While profitable buying and selling opportunities can be identified in hindsight, an RL agent must make decisions using only the information available at the time. Exploiting these opportunities requires observable patterns that remain sufficiently informative and consistent across different market conditions. \citet{lin2026beyond} illustrate a related challenge by showing that PPO may struggle to learn an effective trading strategy even when useful signals are already present in its input features.
 
 The algorithms still differ in how they fail. PPO samples from a stochastic
 policy whose updates are clipped, and it trades less (60 times a year,
@@ -319,7 +325,7 @@ value estimates, so small changes in the state flip their action and they
 trade often. More data helps only where the model can use it: DQN with a
 replay buffer improves with twenty times the steps on pooled stocks, while
 PPO and the tabular agents do not, and the larger table of the feature ablation
-hurts Q-learning, as a table that is visited more sparsely would. These
+hurts Q-learning, as a table that is visited more sparsely would. A richer state representation may improve the description of historical market behavior without necessarily providing additional predictive information about future price movements.These
 explanations fit the results but were not tested separately.
 
 The fixed-exposure baseline is what changes the reading of RQ3. The shared
@@ -343,15 +349,31 @@ exactly there, but DQN and PPO do not, so their ablation differences also
 contain run-to-run variation. Finally, the code for the presented experiment was lost and had to be rebuilt from its description; its deterministic parts
 match exactly.
 
+Another limitation concerns the information available to the agents. Even with the expanded state representation, the agents rely primarily on historical price movements, trading volume, technical indicators, and limited market-level information. Corporate fundamentals, macroeconomic announcements, news sentiment, and unexpected events are not directly incorporated. Consequently, similar observable market states may lead to substantially different outcomes, reflecting the partially observable nature of financial markets ~\cite{yu2026lstm}. Market non-stationarity further complicates learning, as relationships identified during training may change over time ~\cite{yuan2026metatrader}.
+
+The use of a common and relatively restricted information set was also a deliberate experimental choice. It allows us to compare learning mechanisms, stability, and generalization across algorithms under controlled conditions. The scope of this study is therefore limited to evaluating reinforcement learning behavior in a financial environment, rather than developing a commercially deployable trading system.
+
 % ---------------------------------------------------------------------
 \section{Conclusion}
 \label{sec:conclusion}
+
+\subsection{Research Findings}
 On 30 sampled stocks and six walk-forward test years, none of the four methods trades better than holding a fixed share of stock (RQ1); PPO is
 the most economical and the only one that keeps improving out of sample.
 Training one model on 20 stocks does not help at the same budget and helps
 only DQN, through exposure, at twenty times the budget (RQ2). The shared
-models carry their exposure, not a skill, to unseen stocks (RQ3). A
-survivorship-free sample, more test years, tuning, and a reward that penalizes risk or trading are the natural following steps.
+models carry their exposure, not a skill, to unseen stocks (RQ3).
+
+\subsection{Theoretical and Practical Implications}
+More broadly, this study highlights the distinction between the existence of profitable trading opportunities and the ability of an agent to identify and exploit them. In complex, partially observable, and non-stationary environments, the effectiveness of reinforcement learning depends on both the learning algorithm and the quality of the information available to the agent. Increasing model complexity or expanding the state representation alone may be insufficient when useful decision-making patterns are difficult to identify and generalize.
+
+From a practical perspective, positive returns alone can be misleading when evaluating automated trading systems. For investors, understanding whether profits arise from effective trading decisions or general market appreciation is essential when assessing the value of such systems. For researchers and developers, this distinction emphasizes the importance of evaluating model performance against meaningful benchmarks while accounting for transaction costs, investment risk, and changing market conditions.
+\subsection{Future Work}
+Future research could investigate whether incorporating additional information sources, such as corporate fundamentals, macroeconomic indicators, and news sentiment, improves the ability of reinforcement learning agents to identify useful trading patterns.
+
+\citet{wang2026benchmarking} found that retraining models with newly available market data improved the performance of some reinforcement learning algorithms but reduced the performance of others. Future research could therefore investigate how frequently different agents should be retrained to adapt to changing market conditions.
+
+Systematic hyperparameter tuning and alternative reward functions that explicitly account for investment risk and trading costs could also be examined. These extensions would help clarify the conditions under which reinforcement learning can develop robust and transferable decision-making strategies in complex and uncertain environments.
 
 % ---------------------------------------------------------------------
 \bibliographystyle{plainnat}
