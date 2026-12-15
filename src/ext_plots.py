@@ -45,7 +45,8 @@ def learning_curves(root: Path, out: Path) -> None:
         d = df[df["algo"] == algo]
         val = d.dropna(subset=["eval_return"]).groupby("env_step")["eval_return"].mean()
         axes[0].plot(val.index, val.values, label=LABELS[algo], color=COLORS[algo])
-        tr = d.dropna(subset=["train_return"]).copy()
+        tr = d.dropna(subset=["train_return"])
+        tr = tr[tr["complete"].astype(bool)].copy()  # the last episode is cut by the step budget
         tr["bucket"] = (tr["env_step"] // 5000) * 5000
         tr = tr.groupby("bucket")["train_return"].mean()
         axes[1].plot(tr.index, tr.values, label=LABELS[algo], color=COLORS[algo])
