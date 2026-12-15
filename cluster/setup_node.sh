@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install what one cluster node needs: Java 17, Python 3.12, PySpark, PyTorch (CPU build)
-# and the project code. Run on EVERY node (master and workers) as ec2-user on
-# Amazon Linux 2023. Safe to run again; it skips what is already there.
+# and the project code. Run on EVERY node (master and workers) as the login user
+# (ubuntu on Ubuntu, ec2-user on Amazon Linux 2023). Safe to run again.
 set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/TarynDeng/6650-Final.git}"
@@ -12,11 +12,21 @@ PROJECT="$HOME/6650-Final"
 VENV="$HOME/venv"
 
 echo "== system packages"
-sudo dnf install -y -q java-17-amazon-corretto-headless git python3-pip
+if command -v apt-get >/dev/null; then
+  APT="sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -qq"
+  $APT update
+  $APT install -y openjdk-17-jre-headless git curl python3-pip
+else
+  sudo dnf install -y -q java-17-amazon-corretto-headless git python3-pip
+fi
 
 echo "== Python 3.12"
-python3 -m pip install --user -q uv
 export PATH="$HOME/.local/bin:$PATH"
+if ! command -v uv >/dev/null; then
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh ||
+    python3 -m pip install --user -q uv ||
+    python3 -m pip install --user -q --break-system-packages uv
+fi
 uv python install 3.12
 [ -x "$VENV/bin/python" ] || uv venv -q --python 3.12 "$VENV"
 

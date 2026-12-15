@@ -7,7 +7,7 @@
 # The workers' PRIVATE IPs go in ~/workers.txt, one per line.
 set -euo pipefail
 
-NODE_USER="${NODE_USER:-ec2-user}"
+NODE_USER="${NODE_USER:-$(id -un)}"  # same login user as on the master
 WORKERS_FILE="${WORKERS_FILE:-$HOME/workers.txt}"
 WORKER_CORES="${WORKER_CORES:-2}"
 WORKER_MEMORY="${WORKER_MEMORY:-6g}"
