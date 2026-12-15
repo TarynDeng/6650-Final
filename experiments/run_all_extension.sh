@@ -17,5 +17,9 @@ for b in per_model total; do
   run --exp exp2 --budget "$b" --stage train
   run --exp exp2 --budget "$b" --stage fixed
 done
+run --exp exp1 --stage fees  # robustness: trained models re-evaluated at other fees
+for b in per_model total; do
+  run --exp exp2 --budget "$b" --stage fees
+done
 run --stage report
 echo "== $(date '+%F %T') done"
