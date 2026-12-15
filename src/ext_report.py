@@ -104,12 +104,15 @@ def rq2(exp1: pd.DataFrame, exp2: dict, tickers: list) -> dict:
     return {"summary": pd.concat(sums, ignore_index=True), "shared_minus_specific": pd.DataFrame(rows)}
 
 
-def rq3(exp2: dict, train: list, unseen: list) -> dict:
+def rq3(exp2: dict, train: list, unseen: list, sectors: dict) -> dict:
     """Shared models on unseen stocks (all baselines are evaluated there too)."""
-    sums, pairs, gaps = [], [], []
+    sums, pairs, gaps, by_sector = [], [], [], []
     for budget, df in exp2.items():
         sy_u = stock_years(df[df["eval_ticker"].isin(unseen)])
         sums.append(summary(sy_u).assign(training=f"shared_{budget}", stocks="unseen"))
+        sec = sy_u.assign(sector=sy_u["eval_ticker"].map(sectors)).groupby(["sector", "method"])
+        by_sector.append(sec["terminal_return"].mean().unstack().assign(training=f"shared_{budget}")
+                         .reset_index())
         pairs.append(_pairs(sy_u, baseline_pairs(ALGOS)).assign(training=f"shared_{budget}"))
         sy_s = stock_years(df[df["eval_ticker"].isin(train) & df["method"].isin(ALGOS)])
         for algo in ALGOS:
@@ -120,7 +123,29 @@ def rq3(exp2: dict, train: list, unseen: list) -> dict:
                              "unseen_mean": u["terminal_return"].mean(),
                              "seen_sharpe": s["sharpe"].mean(), "unseen_sharpe": u["sharpe"].mean()})
     return {"summary": pd.concat(sums, ignore_index=True), "vs_baselines": pd.concat(pairs),
-            "seen_vs_unseen": pd.DataFrame(gaps)}
+            "seen_vs_unseen": pd.DataFrame(gaps), "by_sector": pd.concat(by_sector, ignore_index=True)}
+
+
+def fee_tables(root: Path, tickers_by_exp: dict) -> dict | None:
+    """Mean test return per method at each fee, and RL wins against the fixed-exposure twin."""
+    means, wins = [], []
+    for name, tickers in tickers_by_exp.items():
+        path = root / name / "fee_sensitivity.csv"
+        if not path.exists():
+            continue
+        df = pd.read_csv(path)
+        sy = stock_years(df[df["eval_ticker"].isin(tickers)], by=("fee",))
+        means.append(sy.pivot_table(index="method", columns="fee", values="terminal_return")
+                     .reset_index().assign(experiment=name))
+        for fee, g in sy.groupby("fee"):
+            for algo in ALGOS:
+                a, b = g[g["method"] == algo], g[g["method"] == f"fixed_{algo}"]
+                if len(a) and len(b):
+                    wins.append({"experiment": name, "fee": fee,
+                                 **paired(a, b, algo, f"fixed_{algo}")})
+    if not means:
+        return None
+    return {"mean_return": pd.concat(means, ignore_index=True), "vs_fixed": pd.DataFrame(wins)}
 
 
 def ablation(root: Path, train: list, unseen: list) -> dict | None:
@@ -173,7 +198,11 @@ def run_report(results_dir: str) -> None:
         _write(rq1(exp1, train, out), "rq1", out, lines)
         if exp2:
             _write(rq2(exp1, exp2, train), "rq2", out, lines)
-            _write(rq3(exp2, train, unseen), "rq3", out, lines)
+            sectors = sel.set_index("ticker")["sector"].to_dict()
+            _write(rq3(exp2, train, unseen, sectors), "rq3", out, lines)
+        fees = fee_tables(root, {"exp1": train, **{f"exp2_{b}": unseen for b in exp2}})
+        if fees is not None:
+            _write(fees, "fees", out, lines)
         if (abl := ablation(root, train, unseen)) is not None:
             _write(abl, "ablation", out, lines)
         from .ext_plots import make_figures
