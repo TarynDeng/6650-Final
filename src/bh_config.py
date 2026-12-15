@@ -6,7 +6,8 @@ with the extension (``src/ext_config.py``) the study changes four things:
 
 * data: S&P 500 members on 2008-01-02, trained from 2008 so every fold has
   seen the 2008 crisis, split into a low-beta and a high-beta group;
-* actions: three target exposures (0%, 50%, 100% of the portfolio in stock);
+* actions: three target exposures (0%, 50%, 100% of the portfolio in stock),
+  chosen once a week;
 * reward: the portfolio's daily log return minus the stock's, so holding
   100% earns 0 and only moves that beat buy-and-hold earn more;
 * state: a richer description of the stock and the market (``FEATURES``).
@@ -62,7 +63,12 @@ class BHEnvConfig:
     initial_cash: float = 10_000.0
     fee_rate: float = 0.001              # 0.1% of traded value, both sides
     episode_len: int = 252               # training episodes: random one-year windows
-    decision_days: int = 1               # the agent picks a target every N trading days
+    # The agent picks a target every N trading days (5 = weekly). Chosen on a
+    # development run before any test year was evaluated: on the 2019
+    # validation year (fold 2020, smoke-test stocks) daily decisions traded
+    # 50-68 times a year and paid 4-5% in fees; weekly decisions cut trading
+    # to 15-21 times and fees by about 60%. Baselines always decide daily.
+    decision_days: int = 5
 
 
 @dataclass(frozen=True)

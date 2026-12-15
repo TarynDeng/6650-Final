@@ -47,7 +47,7 @@ def test_excess_rewards_sum_to_beat_buy_and_hold_gap():
 
 def test_trades_only_when_target_changes_and_pays_fee():
     f = _frame()
-    env = TargetEnv(f, FEATURES)
+    env = TargetEnv(f, FEATURES, BHEnvConfig(decision_days=1))
     env.reset()
     _, _, _, _, info = env.step(2)                         # 0% -> 100%: one trade at the next open
     assert info["fee"] == pytest.approx(0.001 * info["traded_value"])
@@ -73,7 +73,7 @@ def test_delisting_terminates_the_episode():
     px["delisted"] = False
     px.iloc[-1, px.columns.get_loc("delisted")] = True
     f = _frame(px)
-    env = TargetEnv(f, FEATURES)
+    env = TargetEnv(f, FEATURES, BHEnvConfig(decision_days=1))
     env.reset()
     ends = []
     for _ in range(len(f) - 1):
