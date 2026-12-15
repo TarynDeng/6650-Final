@@ -414,4 +414,4 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 |---|---|---|
 | Reproducible code | this repository | done |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
-| Research paper, 4-6 pages | [`paper/`](paper/) | full draft, about 4.5 pages of text plus figures, tables and references (7 pages in all); team names and date to fill in; deadline, template and page rules to be confirmed |
+| Research paper, 4-6 pages | [`paper/`](paper/) | full draft, about 4.5 pages of text plus figures, tables and references (7 pages in all); template and page rules to be confirmed |
