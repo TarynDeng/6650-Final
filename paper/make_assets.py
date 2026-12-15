@@ -57,12 +57,10 @@ def rq1_table() -> str:
                     f"{100 * r.avg_position:.0f} & {r.total_fees:.0f} & {spread} & "
                     f"{twin_txt} & {free_txt} \\\\")
     return _table(
-        r"Experiment~1, one model per stock: test years 2020--2025 on the 20 training stocks "
-        r"(120 stock-years, seeds averaged). Return and paired differences in percent with "
-        r"95\% year-cluster intervals; bold intervals exclude zero. Share in stock in percent, "
-        r"fees in dollars per year, seed spread in percentage points. The last two "
-        r"columns compare each agent with its fixed-exposure twin at the training fee (0.1\%) "
-        r"and with the same trained models re-evaluated without fees.",
+        r"Experiment~1, one model per stock, 120 stock-years. Return and paired differences "
+        r"in percent with 95\% intervals (bold: excludes zero); share in stock (\%), fees "
+        r"(\$ per year), seed spread (points). Last columns: agent minus its fixed-exposure "
+        r"twin at the training fee (0.1\%) and with the same models re-evaluated without fees.",
         "tab:rq1", "lrrrrrrr",
         r"Method & Return [95\% CI] & Sharpe & Stock & Fees & Seeds & "
         r"$-$ fixed twin & $-$ twin, 0\% fee \\", rows)
@@ -93,12 +91,10 @@ def rq23_table() -> str:
     rows += [r"\midrule", f"Buy-and-hold & {pct(bh_seen)} & & {pct(bh_unseen)} & & \\\\",
              f"Dual MA (5/20) & {pct(ma_seen)} & & {pct(ma_unseen)} & & \\\\"]
     return _table(
-        r"Experiments~2 and~3, one shared model for the 20 training stocks, trained for 100{,}000 "
-        r"steps (the budget of one stock-specific model) or 2{,}000{,}000 (all 20 together). "
-        r"Left: the 20 training stocks (120 stock-years), and the paired difference from the "
-        r"stock-specific models of Table~\ref{tab:rq1}. Right: the 10 unseen stocks (60 "
-        r"stock-years), and paired differences from buy-and-hold and from the fixed-exposure "
-        r"twin. Percent, with 95\% year-cluster intervals; bold intervals exclude zero.",
+        r"Experiments~2 and~3, one shared model trained for 100{,}000 or 2{,}000{,}000 steps. "
+        r"Left: training stocks (120 stock-years), minus the stock-specific models of "
+        r"Table~\ref{tab:rq1}. Right: unseen stocks (60 stock-years), minus buy-and-hold and "
+        r"minus the fixed-exposure twin. Percent, 95\% intervals (bold: excludes zero).",
         "tab:rq23", "lrrrrr",
         r"& \multicolumn{2}{c}{Training stocks (RQ2)} & \multicolumn{3}{c}{Unseen stocks (RQ3)} \\"
         "\n" r"\cmidrule(lr){2-3}\cmidrule(lr){4-6}"
