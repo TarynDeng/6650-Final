@@ -407,3 +407,17 @@
 | exp2_total     | 0.005  | sarsa     | fixed_sarsa     | terminal_return |     -0.022  |  -0.0331 |   -0.011  |        6 |              60 |               0 |         6 |
 | exp2_total     | 0.005  | dqn       | fixed_dqn       | terminal_return |     -0.0074 |  -0.0211 |    0.0052 |       26 |              60 |               3 |         6 |
 | exp2_total     | 0.005  | ppo       | fixed_ppo       | terminal_return |     -0.0672 |  -0.0997 |   -0.035  |       11 |              60 |               0 |         6 |
+
+
+## ablation: extended_minus_original
+
+| experiment   | stocks   | a                  | b                  | metric          |   mean_diff |   ci_low |   ci_high |   a_wins |   n_stock_years |   years_a_ahead |   n_years |
+|:-------------|:---------|:-------------------|:-------------------|:----------------|------------:|---------:|----------:|---------:|----------------:|----------------:|----------:|
+| exp1         | seen     | qlearning extended | qlearning original | terminal_return |     -0.0617 |  -0.0825 |   -0.0427 |       45 |             120 |               0 |         6 |
+| exp1         | seen     | qlearning extended | qlearning original | sharpe          |     -0.2353 |  -0.2845 |   -0.194  |       43 |             120 |               0 |         6 |
+| exp1         | seen     | sarsa extended     | sarsa original     | terminal_return |     -0.0072 |  -0.031  |    0.017  |       49 |             120 |               3 |         6 |
+| exp1         | seen     | sarsa extended     | sarsa original     | sharpe          |     -0.0259 |  -0.1157 |    0.0812 |       50 |             120 |               2 |         6 |
+| exp1         | seen     | dqn extended       | dqn original       | terminal_return |     -0.0012 |  -0.0136 |    0.0147 |       55 |             120 |               2 |         6 |
+| exp1         | seen     | dqn extended       | dqn original       | sharpe          |     -0.0154 |  -0.057  |    0.0264 |       55 |             120 |               2 |         6 |
+| exp1         | seen     | ppo extended       | ppo original       | terminal_return |     -0.0112 |  -0.0496 |    0.0176 |       62 |             120 |               3 |         6 |
+| exp1         | seen     | ppo extended       | ppo original       | sharpe          |     -0.0268 |  -0.1348 |    0.0564 |       56 |             119 |               3 |         6 |
