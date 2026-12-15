@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Experiment~1, one model per stock: test years 2020--2025 on the 20 training stocks (120 stock-years, seeds averaged). Return and paired differences in percent with 95\% year-cluster intervals; bold intervals exclude zero. Share in stock in percent, fees in dollars per year, seed spread in percentage points. The last two columns compare each agent with its fixed-exposure twin at the training fee (0.1\%) and with the same trained models re-evaluated without fees.}
+\label{tab:rq1}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & Return [95\% CI] & Sharpe & Stock & Fees & Seeds & $-$ fixed twin & $-$ twin, 0\% fee \\
+\midrule
+Buy-and-hold & $+12.9$ [$+4.3$, $+22.7$] & $0.25$ & 100 & 10 & -- & -- & -- \\
+Dual MA (5/20) & $+6.6$ [$+2.5$, $+10.9$] & $0.01$ & 54 & 159 & -- & -- & -- \\
+Q-learning & $+6.3$ [$-0.2$, $+12.4$] & $0.14$ & 73 & 340 & 7.9 & \textbf{\boldmath $-4.1$ [$-7.5$, $-0.9$]} & $-0.6$ [$-3.9$, $+2.6$] \\
+SARSA & $+0.7$ [$-3.2$, $+4.5$] & $-0.05$ & 36 & 346 & 9.3 & \textbf{\boldmath $-4.2$ [$-6.1$, $-1.8$]} & $-0.6$ [$-2.8$, $+2.1$] \\
+DQN & $+2.5$ [$-2.2$, $+7.4$] & $0.01$ & 53 & 417 & 13.8 & \textbf{\boldmath $-5.0$ [$-6.8$, $-3.3$]} & $-0.8$ [$-2.8$, $+1.0$] \\
+PPO & $+6.0$ [$-0.8$, $+12.9$] & $0.18$ & 65 & 82 & 9.2 & $-3.2$ [$-6.5$, $+0.5$] & $-2.5$ [$-5.8$, $+1.4$] \\
+\bottomrule
+\end{tabular}
+\end{table}

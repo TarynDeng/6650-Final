@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Experiments~2 and~3, one shared model for the 20 training stocks, trained for 100{,}000 steps (the budget of one stock-specific model) or 2{,}000{,}000 (all 20 together). Left: the 20 training stocks (120 stock-years), and the paired difference from the stock-specific models of Table~\ref{tab:rq1}. Right: the 10 unseen stocks (60 stock-years), and paired differences from buy-and-hold and from the fixed-exposure twin. Percent, with 95\% year-cluster intervals; bold intervals exclude zero.}
+\label{tab:rq23}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{2}{c}{Training stocks (RQ2)} & \multicolumn{3}{c}{Unseen stocks (RQ3)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Shared model & Return & $-$ per-stock & Return & $-$ buy-and-hold & $-$ fixed twin \\
+\midrule
+Q-learning, 100k & $+5.6$ & $-0.6$ [$-3.2$, $+2.2$] & $+7.1$ & \textbf{\boldmath $-4.5$ [$-7.1$, $-2.4$]} & \textbf{\boldmath $-2.9$ [$-4.6$, $-1.7$]} \\
+SARSA, 100k & $-0.8$ & $-1.5$ [$-4.8$, $+1.6$] & $+0.1$ & \textbf{\boldmath $-11.6$ [$-18.5$, $-5.5$]} & $-0.4$ [$-2.4$, $+1.6$] \\
+DQN, 100k & $+2.4$ & $-0.1$ [$-1.1$, $+0.8$] & $+3.2$ & \textbf{\boldmath $-8.5$ [$-12.8$, $-4.2$]} & \textbf{\boldmath $-2.6$ [$-3.9$, $-1.2$]} \\
+PPO, 100k & $+6.2$ & $+0.2$ [$-4.4$, $+3.3$] & $+7.3$ & \textbf{\boldmath $-4.4$ [$-6.0$, $-2.8$]} & $-1.7$ [$-4.4$, $+0.4$] \\
+\addlinespace
+Q-learning, 2M & $+0.2$ & \textbf{\boldmath $-6.0$ [$-10.4$, $-2.2$]} & $-0.2$ & \textbf{\boldmath $-11.8$ [$-16.5$, $-7.8$]} & \textbf{\boldmath $-5.1$ [$-6.5$, $-3.8$]} \\
+SARSA, 2M & $+0.1$ & $-0.6$ [$-4.4$, $+3.3$] & $+0.2$ & \textbf{\boldmath $-11.5$ [$-20.1$, $-3.7$]} & $+0.2$ [$-0.2$, $+0.5$] \\
+DQN, 2M & $+10.0$ & \textbf{\boldmath $+7.5$ [$+4.2$, $+11.7$]} & $+9.1$ & $-2.5$ [$-6.8$, $+0.7$] & $+0.4$ [$-1.1$, $+2.1$] \\
+PPO, 2M & $+5.2$ & $-0.8$ [$-3.1$, $+1.4$] & $+6.9$ & \textbf{\boldmath $-4.7$ [$-7.9$, $-2.4$]} & $-2.1$ [$-4.2$, $+0.1$] \\
+\midrule
+Buy-and-hold & $+12.9$ & & $+11.6$ & & \\
+Dual MA (5/20) & $+6.6$ & & $+1.7$ & & \\
+\bottomrule
+\end{tabular}
+\end{table}
