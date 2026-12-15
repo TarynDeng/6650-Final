@@ -26,7 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import urllib.request
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -192,7 +192,7 @@ def download(db, as_of: str, start: str, end: str, out: Path) -> dict:
     spy, _ = fetch_daily(db, [spy_id], start, end)
     save(out, {"members": members, "names": names, "daily": daily, "spy": spy})
     manifest = {
-        "downloaded_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "downloaded_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),  # noqa: UP017 (runs on Python 3.9)
         "as_of": as_of, "start": start, "end": end, "spy_permno": spy_id,
         "tables": {"members": t_members, "names": t_names, "daily": t_daily},
         "vix_source": fetch_vix(out / "vix.csv"),
