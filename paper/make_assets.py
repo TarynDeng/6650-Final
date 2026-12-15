@@ -58,14 +58,15 @@ def rq1_table() -> str:
                     f"{twin_txt} & {free_txt} \\\\")
     return _table(
         r"Experiment~1, one model per stock: test years 2020--2025 on the 20 training stocks "
-        r"(120 stock-years, seeds averaged). Return and paired differences in percent with "
-        r"95\% year-cluster intervals; bold intervals exclude zero. Share in stock in percent, "
-        r"fees in dollars per year, seed spread in percentage points. The last two "
+        r"(120 stock-years, seeds averaged). Returns are percentages; paired differences in the "
+        r"$\Delta$ columns are percentage points (pp), all with 95\% year-cluster intervals; "
+        r"bold intervals exclude zero. Exposure is in percent, fees in dollars per year, and "
+        r"seed SD is in percentage points (pp). The last two "
         r"columns compare each agent with its fixed-exposure twin at the training fee (0.1\%) "
         r"and with the same trained models re-evaluated without fees.",
         "tab:rq1", "lrrrrrrr",
-        r"Method & Return [95\% CI] & Sharpe & Stock & Fees & Seeds & "
-        r"$-$ fixed twin & $-$ twin, 0\% fee \\", rows)
+        r"Method & Return (\%) [95\% CI] & Sharpe & Exposure (\%) & Fees (\$) & "
+        r"Seed SD (pp) & $\Delta$ vs. Fixed (pp) & $\Delta$ vs. Twin, 0\% Fee (pp) \\", rows)
 
 
 def rq23_table() -> str:
@@ -98,11 +99,13 @@ def rq23_table() -> str:
         r"Left: the 20 training stocks (120 stock-years), and the paired difference from the "
         r"stock-specific models of Table~\ref{tab:rq1}. Right: the 10 unseen stocks (60 "
         r"stock-years), and paired differences from buy-and-hold and from the fixed-exposure "
-        r"twin. Percent, with 95\% year-cluster intervals; bold intervals exclude zero.",
+        r"twin. Returns are percentages; all $\Delta$ columns report percentage-point "
+        r"differences (pp), with 95\% year-cluster intervals; bold intervals exclude zero.",
         "tab:rq23", "lrrrrr",
         r"& \multicolumn{2}{c}{Training stocks (RQ2)} & \multicolumn{3}{c}{Unseen stocks (RQ3)} \\"
         "\n" r"\cmidrule(lr){2-3}\cmidrule(lr){4-6}"
-        "\n" r"Shared model & Return & $-$ per-stock & Return & $-$ buy-and-hold & $-$ fixed twin \\",
+        "\n" r"Shared model & Return (\%) [95\% CI] & $\Delta$ vs. Individual (pp) & "
+        r"Return (\%) [95\% CI] & $\Delta$ vs. Buy-and-Hold (pp) & $\Delta$ vs. Fixed (pp) \\",
         rows)
 
 

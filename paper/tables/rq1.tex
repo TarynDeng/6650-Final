@@ -1,12 +1,12 @@
 \begin{table}[t]
 \centering
-\caption{Experiment~1, one model per stock: test years 2020--2025 on the 20 training stocks (120 stock-years, seeds averaged). Return and paired differences in percent with 95\% year-cluster intervals; bold intervals exclude zero. Share in stock in percent, fees in dollars per year, seed spread in percentage points. The last two columns compare each agent with its fixed-exposure twin at the training fee (0.1\%) and with the same trained models re-evaluated without fees.}
+\caption{Experiment~1, one model per stock: test years 2020--2025 on the 20 training stocks (120 stock-years, seeds averaged). Returns are percentages; paired differences in the $\Delta$ columns are percentage points (pp), all with 95\% year-cluster intervals; bold intervals exclude zero. Exposure is in percent, fees in dollars per year, and seed SD is in percentage points (pp). The last two columns compare each agent with its fixed-exposure twin at the training fee (0.1\%) and with the same trained models re-evaluated without fees.}
 \label{tab:rq1}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{lrrrrrrr}
 \toprule
-Method & Return [95\% CI] & Sharpe & Stock & Fees & Seeds & $-$ fixed twin & $-$ twin, 0\% fee \\
+Method & \makecell{Return (\%)\\{}[95\% CI]} & Sharpe & Exposure (\%) & Fees (\$) & \makecell{Seed SD\\(pp)} & \makecell{$\Delta$ vs.\\Fixed (pp)} & \makecell{$\Delta$ vs. Twin,\\0\% Fee (pp)} \\
 \midrule
 Buy-and-hold & $+12.9$ [$+4.3$, $+22.7$] & $0.25$ & 100 & 10 & -- & -- & -- \\
 Dual MA (5/20) & $+6.6$ [$+2.5$, $+10.9$] & $0.01$ & 54 & 159 & -- & -- & -- \\
