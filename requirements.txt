@@ -1,10 +1,11 @@
-# Exact versions the results in README.md were produced with (Python 3.12).
+# Exact versions the results were produced with (Python 3.12).
 # Newer versions will most likely work, but may change results slightly.
 numpy==2.5.4
 pandas==3.1.1
 gymnasium==1.2.2
 torch==2.15.0          # CPU build is enough: pip install torch --index-url https://download.pytorch.org/whl/cpu
 matplotlib==3.11.2
-yfinance==1.8.0        # only needed to download tickers that are not in data/raw/
+tabulate==0.10.0       # markdown tables in results_ext/report/summary.md
+yfinance==1.8.0        # only needed to download prices that are not committed in data/
 pytest==9.2.0
 ruff==0.17.6           # linter (settings in pyproject.toml)
