@@ -197,6 +197,20 @@
 | ppo shared_total           | ppo stock_specific       | seed_std        |      0.01   |  -0.0062 |    0.0262 |       68 |             120 |               4 |         6 |
 
 
+## rq2: shared_vs_fixed
+
+| training         | a         | b               | metric          |   mean_diff |   ci_low |   ci_high |   a_wins |   n_stock_years |   years_a_ahead |   n_years |
+|:-----------------|:----------|:----------------|:----------------|------------:|---------:|----------:|---------:|----------------:|----------------:|----------:|
+| shared_per_model | qlearning | fixed_qlearning | terminal_return |     -0.0588 |  -0.0872 |   -0.0297 |       34 |             120 |               0 |         6 |
+| shared_per_model | sarsa     | fixed_sarsa     | terminal_return |     -0.0136 |  -0.0241 |   -0.0017 |       51 |             120 |               1 |         6 |
+| shared_per_model | dqn       | fixed_dqn       | terminal_return |     -0.0465 |  -0.057  |   -0.0346 |       23 |             120 |               0 |         6 |
+| shared_per_model | ppo       | fixed_ppo       | terminal_return |     -0.0407 |  -0.0713 |   -0.0093 |       56 |             120 |               2 |         6 |
+| shared_total     | qlearning | fixed_qlearning | terminal_return |     -0.0546 |  -0.0766 |   -0.0356 |       24 |             120 |               0 |         6 |
+| shared_total     | sarsa     | fixed_sarsa     | terminal_return |      0.0011 |  -0.0023 |    0.0058 |       66 |             120 |               2 |         6 |
+| shared_total     | dqn       | fixed_dqn       | terminal_return |      0.0026 |  -0.0207 |    0.0223 |       70 |             120 |               3 |         6 |
+| shared_total     | ppo       | fixed_ppo       | terminal_return |     -0.0534 |  -0.099  |   -0.0142 |       59 |             120 |               0 |         6 |
+
+
 ## rq3: summary
 
 | method          |   terminal_return |   sharpe |   max_drawdown |   ann_volatility |   avg_position |   total_fees |   turnover |   n_trades |   median_return |   ci_low |   ci_high |   seed_std |   n_stock_years |   n_stocks | training         | stocks   |

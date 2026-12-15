@@ -94,7 +94,7 @@ def rq1(df: pd.DataFrame, tickers: list, out: Path) -> dict:
 def rq2(exp1: pd.DataFrame, exp2: dict, tickers: list) -> dict:
     """Shared model (each budget) minus stock-specific model, per algorithm."""
     sy1 = stock_years(exp1[exp1["eval_ticker"].isin(tickers)])
-    rows, sums = [], [summary(sy1).assign(training="stock_specific")]
+    rows, twins, sums = [], [], [summary(sy1).assign(training="stock_specific")]
     for budget, df in exp2.items():
         sy2 = stock_years(df[df["eval_ticker"].isin(tickers)])  # training stocks only
         sums.append(summary(sy2).assign(training=f"shared_{budget}"))
@@ -104,7 +104,12 @@ def rq2(exp1: pd.DataFrame, exp2: dict, tickers: list) -> dict:
                 for metric in ("terminal_return", "sharpe", "seed_std"):
                     rows.append(paired(a, b, f"{algo} shared_{budget}", f"{algo} stock_specific",
                                        metric))
-    return {"summary": pd.concat(sums, ignore_index=True), "shared_minus_specific": pd.DataFrame(rows)}
+            fixed = sy2[sy2["method"] == f"fixed_{algo}"]
+            if len(a) and len(fixed):
+                twins.append({"training": f"shared_{budget}",
+                              **paired(a, fixed, algo, f"fixed_{algo}")})
+    return {"summary": pd.concat(sums, ignore_index=True), "shared_minus_specific": pd.DataFrame(rows),
+            "shared_vs_fixed": pd.DataFrame(twins)}
 
 
 def rq3(exp2: dict, train: list, unseen: list, sectors: dict) -> dict:
