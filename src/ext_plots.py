@@ -41,7 +41,7 @@ def learning_curves(root: Path, out: Path) -> None:
     if df is None:
         return
     df["algo"] = df["run"].str.split("_").str[0]
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.3))
     for algo in ALGOS:
         d = df[df["algo"] == algo]
         val = d.dropna(subset=["eval_return"]).groupby("env_step")["eval_return"].mean()
@@ -64,12 +64,14 @@ def learning_curves(root: Path, out: Path) -> None:
         ax.spines["right"].set_visible(False)
         ax.tick_params(labelsize=10)
     axes[0].set_ylabel("Mean Return (%)")
-    axes[0].set_title("Greedy return on the validation year", fontsize=12, fontweight="normal")
-    axes[1].set_title("Training-episode return (exploring)", fontsize=12, fontweight="normal")
+    axes[0].set_title("Greedy return on the validation year", fontsize=12,
+                      fontweight="normal", color="black")
+    axes[1].set_title("Training-episode return (exploring)", fontsize=12,
+                      fontweight="normal", color="black")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.015),
                ncol=4, frameon=False, fontsize=10)
-    _save(fig, out / "learning_curves.png", rect=(0, 0.10, 1, 0.98))
+    _save(fig, out / "learning_curves.png", rect=(0, 0.10, 1, 1.0))
 
 
 def _bars(ax, table: pd.DataFrame, group: str, title: str) -> None:
