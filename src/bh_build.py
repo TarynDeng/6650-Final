@@ -68,8 +68,8 @@ def ticker_on(names: pd.DataFrame, as_of: str) -> dict:
 
 
 def crsp_file(root: Path, name: str) -> Path:
-    """``name.csv.gz`` as ``fetch_wrds`` writes it, or ``name.csv`` if it was unzipped."""
-    for candidate in (root / f"{name}.csv.gz", root / f"{name}.csv"):
+    """``name.csv`` if it was unzipped, else ``name.csv.gz`` as ``fetch_wrds`` writes it."""
+    for candidate in (root / f"{name}.csv", root / f"{name}.csv.gz"):
         if candidate.exists():
             return candidate
     raise SystemExit(f"missing {name}.csv.gz (or {name}.csv) in {root}")
