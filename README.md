@@ -424,4 +424,4 @@ The reasons and alternatives are in [`docs/extension.md`](docs/extension.md).
 |---|---|---|
 | Reproducible code | this repository | done |
 | Presentation, 10-15 minutes | [`slides/`](slides/) | presented on December 2 |
-| Research paper, 4-6 pages | [`paper/`](paper/) | final: about 4.5 pages of text, not counting references, figures and tables (9 pages in all) |
+| Research paper | [`paper/`](paper/) |  |
