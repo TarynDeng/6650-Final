@@ -67,6 +67,8 @@ def build_features(px: pd.DataFrame, spy: pd.Series, vix: pd.Series, ma_short: i
     ``px`` has adjusted Open, High, Low, Close, Volume (and optionally a
     ``delisted`` flag on the last day); ``spy`` and ``vix`` are daily closes.
     """
+    px = px[~px.index.duplicated(keep="last")]
+    spy, vix = (x[~x.index.duplicated(keep="last")] for x in (spy, vix))
     out, r = _stock_features(px)
     spy_c = spy.astype(float).reindex(px.index).ffill()
     spy_r = np.log(spy_c).diff()

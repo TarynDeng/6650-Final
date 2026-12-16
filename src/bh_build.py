@@ -67,15 +67,31 @@ def ticker_on(names: pd.DataFrame, as_of: str) -> dict:
     return names.dropna(subset=["ticker"]).groupby("permno")["ticker"].first().to_dict()
 
 
+def crsp_file(root: Path, name: str) -> Path:
+    """``name.csv.gz`` as ``fetch_wrds`` writes it, or ``name.csv`` if it was unzipped."""
+    for candidate in (root / f"{name}.csv.gz", root / f"{name}.csv"):
+        if candidate.exists():
+            return candidate
+    raise SystemExit(f"missing {name}.csv.gz (or {name}.csv) in {root}")
+
+
+def yahoo_vix(start: str = "2004-10-01", end: str = "2026-01-01") -> pd.Series:
+    """VIX closes from Yahoo, when CBOE's file did not download."""
+    import yfinance as yf
+
+    return yf.download("^VIX", start=start, end=end, auto_adjust=True, progress=False)["Close"].squeeze()
+
+
 def from_crsp(crsp_dir: str, cfg: BHDataConfig) -> tuple[dict, pd.Series, pd.Series, dict]:
     """(prices by id, SPY close, VIX close, tickers by id) from ``fetch_wrds`` output."""
     root = Path(crsp_dir)
-    daily = pd.read_csv(root / "daily.csv.gz", parse_dates=["date"])
-    spy_rows = pd.read_csv(root / "spy.csv.gz", parse_dates=["date"])
+    daily = pd.read_csv(crsp_file(root, "daily"), parse_dates=["date"])
+    spy_rows = pd.read_csv(crsp_file(root, "spy"), parse_dates=["date"])
     spy = crsp_prices(spy_rows, spy_rows["date"].max())["Close"]
     prices = {str(p): crsp_prices(g, spy.index[-1]) for p, g in daily.groupby("permno")}
-    tickers = {str(k): v for k, v in ticker_on(pd.read_csv(root / "names.csv.gz"), cfg.as_of).items()}
-    return prices, spy, read_vix(root / "vix.csv"), tickers
+    tickers = {str(k): v for k, v in ticker_on(pd.read_csv(crsp_file(root, "names")), cfg.as_of).items()}
+    vix = read_vix(root / "vix.csv") if (root / "vix.csv").exists() else yahoo_vix()
+    return prices, spy, vix, tickers
 
 
 def read_vix(path: Path) -> pd.Series:
