@@ -53,8 +53,9 @@ def _exposure_panel(ax, agg: pd.DataFrame, fee: float, title: str, label_line: b
         ax.scatter(x, y, s=34, color=c, zorder=3)
         ax.annotate(LABELS[a], (x, y), xytext=(5, -10), textcoords="offset points",
                     fontsize=8, color=c)
-    ax.set(title=title, xlim=(0.2, 1.05), ylim=(-1, 14),
+    ax.set(xlim=(0.2, 1.05), ylim=(-1, 14),
            xlabel="Mean Share of the Portfolio in Stock")
+    ax.set_title(title, fontsize=12, fontweight="normal")
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
     _style(ax)
     if label_line:
