@@ -62,13 +62,13 @@ def learning_curves(root: Path, out: Path) -> None:
         ax.grid(axis="y", color="0.88", linewidth=0.6)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-        ax.tick_params(labelsize=9)
+        ax.tick_params(labelsize=10)
     axes[0].set_ylabel("Mean Return (%)")
     axes[0].set_title("Greedy return on the validation year", fontsize=11)
     axes[1].set_title("Training-episode return (exploring)", fontsize=11)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.015),
-               ncol=4, frameon=False, fontsize=9)
+               ncol=4, frameon=False, fontsize=10)
     _save(fig, out / "learning_curves.png", rect=(0, 0.10, 1, 0.98))
 
 
