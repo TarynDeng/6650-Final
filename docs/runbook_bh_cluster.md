@@ -31,7 +31,7 @@ Written for a coding agent (Codex or similar) working in the user's Mac terminal
 | SSH key (Mac) | `sl2425-dsan6k-f2026.pem`, in the user's `6650_final_configuration` folder |
 | Code on the master | `~/6650-Final` (a clone of `main`); Python environment `~/venv`, loaded by `source ~/spark-env.sh` |
 | New code | `6650-final-bh.tar.gz` (only the files this study adds or changes) |
-| Data on the Mac | the `crsp` folder from `fetch_wrds.py`: `daily.csv`, `names.csv`, `spy.csv`, and `vix.csv` if present (`.csv.gz` versions also work) |
+| Data on the Mac | the `crsp` folder from `fetch_wrds.py`: `daily.csv.gz`, `members.csv.gz`, `names.csv.gz`, `spy.csv.gz`, `vix.csv`, `manifest.json`. Upload the folder as it is; do not unzip anything (unzipped `.csv` files would also work) |
 | Machines | m6i.large, Ubuntu 26.04; Spark 4.3.0 standalone (master port 7077, web UI 8080) |
 
 ## 2. Before starting: ask the user two things
@@ -54,7 +54,7 @@ chmod 400 $KEY
 ls -la $KEY crsp/ 6650-final-bh.tar.gz
 ```
 
-Success: `crsp/` lists `daily.csv` (about 177 MB), `names.csv` and `spy.csv`; `6650-final-bh.tar.gz` is about 42 KB. If the tar file is in `~/Downloads`, use that path in step 4. Do not open any file in `crsp/`.
+Success: `crsp/` lists `daily.csv.gz` (by far the largest), `members.csv.gz`, `names.csv.gz`, `spy.csv.gz`, `vix.csv` and `manifest.json`; `6650-final-bh.tar.gz` is about 45 KB. If the tar file is in `~/Downloads`, use that path in step 4. Do not open any file in `crsp/`.
 
 ## 4. Upload data and code to the master
 
