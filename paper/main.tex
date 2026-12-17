@@ -6,7 +6,10 @@
 % from results_ext/report/ via
 %   python paper/make_assets.py
 %
-% The appendix uses results_ext/report/rq1_summary.csv.
+% Appendix A uses results_ext/report/rq1_summary.csv. Experiment 4
+% (Table 3, Figure 4, Appendix B) comes from the group-level summary in
+% paper/data/ via
+%   python paper/exp4_assets.py
 
 %
 % Build:   cd paper && latexmk -pdf main.tex
@@ -23,6 +26,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{makecell}
+\usepackage{adjustbox}
 \usepackage[numbers]{natbib}
 \usepackage[section]{placeins} % floats stay within their section
 \usepackage[hidelinks]{hyperref}
@@ -51,7 +55,9 @@ We compare four reinforcement learning algorithms, Q-learning, SARSA, DQN, and P
 
 None of the four algorithms outperforms buy-and-hold in terms of average returns, and comparisons with fixed-exposure baselines reveal no reliable evidence of positive market-timing ability, even when transaction fees are removed. PPO trades least and is the only agent whose validation return improves during training. We find no evidence that expanding the state representation improves performance for any of the four algorithms. A shared model is comparable to the stock-specific ones at the same budget; with twenty times the training, only DQN improves, accompanied by increased stock exposure. On the unseen stocks the shared models earn about as much as on the training stocks, without demonstrating a consistent advantage over their fixed-exposure baselines.
 
-These findings highlight the distinction between the existence of profitable trading opportunities and the ability of reinforcement learning agents to identify and exploit them using limited observable information. Six test years and a survivor-biased sample limit these conclusions.
+A fourth experiment redesigns the task in response to these results. It uses CRSP data from 2008 that keep stocks later delisted, trains one model per beta group (below 0.8, and 0.8 or above), lets the agent choose one of three target exposures once a week, and rewards its return in excess of the stock's own return. Neither DQN nor PPO beats buy-and-hold on average in either group. PPO is, however, the first agent in this study to lead its fixed-exposure baseline in both groups and on both training and unseen stocks, by 0.6 to 5.8 percentage points, although no interval excludes zero; DQN trails its baseline throughout. Both agents keep 37 to 67\% of the portfolio in stock, so most of their shortfall against buy-and-hold in a rising market comes from exposure.
+
+These findings highlight the distinction between the existence of profitable trading opportunities and the ability of reinforcement learning agents to identify and exploit them using limited observable information. Six test years limit all of these conclusions, and Experiments 1 to 3 also rest on a survivor-biased sample.
 \end{abstract}
 
 % ---------------------------------------------------------------------
@@ -65,11 +71,11 @@ Daily stock trading is a convenient testbed for reinforcement learning (RL): the
 
 In our preliminary experiment, we compared tabular and deep value-based reinforcement learning agents on three individual stocks. The agents struggled to consistently outperform buy-and-hold, and some tended to maintain relatively high stock exposure. These observations raised an important question: were the agents learning effective trading decisions, or were their returns primarily driven by their participation in a rising market?
 
-We considered three potential factors that might limit learning performance: the information available in the state representation, the diversity of the training environments, and the learning mechanisms of the algorithms themselves. To investigate these possibilities, we extend our preliminary experiment by evaluating additional state features, expanding the stock universe across multiple sectors, training shared models across stocks, and introducing PPO as an actor-critic alternative to the value-based methods.
+We considered three potential factors that might limit learning performance: the information available in the state representation, the diversity of the training environments, and the learning mechanisms of the algorithms themselves. To investigate these possibilities, we extend our preliminary experiment by evaluating additional state features, expanding the stock universe across multiple sectors, training shared models across stocks, and introducing PPO as an actor-critic alternative to the value-based methods. A fourth experiment then redesigns the task itself in response to what the first three show.
 
 Understanding these limitations is particularly relevant to researchers and practitioners developing automated financial decision-making systems. Positive returns alone may provide insufficient evidence of effective decision-making, especially when simpler strategies can achieve comparable performance with fewer transactions and lower computational costs.
 
-We ask three questions.
+We ask four questions.
 \subsection{Research Questions}
 \label{subsec:research-questions}
 
@@ -82,11 +88,15 @@ those stocks better than a separate model per stock, at a controlled training
 budget?
 \paragraph{RQ3, generalization:} can that shared model trade 10 stocks it never
 saw, without further training?
+\paragraph{RQ4, redesigned task:} with new data, fewer and coarser actions, weekly
+decisions and a reward measured against the stock itself, can an agent end the
+year with more than buy-and-hold, and does the answer differ between low-beta
+and high-beta stocks?
 
 \subsection{Research Design and Contribution}
 \label{subsec:research Design and Contribution}
 
-We make no assumption that RL beats simple rules or that stocks share a common pattern; both are tested. Three design choices guard the comparison. All algorithms share one environment, reward, budget, and seeds. Every model is tested on years after its training data in six walk-forward folds. Each agent is also compared with a fixed-exposure baseline based on its average stock allocation during validation, helping distinguish the contribution of market exposure from potential market-timing ability.
+We make no assumption that RL beats simple rules or that stocks share a common pattern; both are tested. Three design choices guard the comparison. All algorithms share one environment, reward, budget, and seeds. Every model is tested on years after its training data in six walk-forward folds. Each agent is also compared with a fixed-exposure baseline based on its average stock allocation during validation, helping distinguish the contribution of market exposure from potential market-timing ability. Experiment~4 changes the environment for both of its algorithms alike and keeps the walk-forward folds and the fixed-exposure comparison.
 
 Together, these comparisons allow us to examine whether improvements in observed performance reflect transferable decision-making skills or changes in investment behavior, such as holding a larger proportion of stock.
 
@@ -123,6 +133,7 @@ delisted before the data were downloaded, so the sample is tilted towards
 survivors (Section~\ref{sec:discussion}). For comparison, we also use the three stocks from our preliminary experiment (AAPL, JPM, and XOM).
 
 \subsection{Trading Environment}
+\label{subsec:env}
 An episode trades one stock from \$10{,}000 in cash, without leverage or
 short selling, with a 0.1\% fee on every trade and fractional shares. The
 agent decides after the close of day $t$ using data up to that close; the order fills at the open of day $t+1$, and the portfolio is valued at the
@@ -138,6 +149,7 @@ so the undiscounted rewards of an episode sum to $\ln(V_T/V_0)$. All agents
 maximize the discounted sum with $\gamma = 0.99$.
 
 \subsection{Algorithms}
+\label{subsec:algos}
 \textbf{Q-learning} (off-policy) and \textbf{SARSA} (on-policy) use a table
 over 135 states: each market feature is cut into 3 bins at cut points
 estimated on the training rows, times 5 levels of the stock share; the step
@@ -156,6 +168,7 @@ because a 252-day window ends are treated as truncated, not terminal, so the
 value targets bootstrap.
 
 \subsection{Training}
+\label{subsec:training}
 Each model trains for 100{,}000 environment steps on episodes that are
 random 252-day windows of its training years, with 5 seeds, and is evaluated
 greedily with its final weights; no checkpoint is chosen on validation data.
@@ -169,17 +182,35 @@ budgets: 100{,}000 steps, the same as one stock-specific model, or
 both, exploration spans the first half of training.
 
 \subsection{Baselines}
+\label{subsec:baselines}
 \textbf{Buy-and-hold} invests all cash at the first open and pays the same
 fee. The \textbf{dual moving average} rule (5 and 20
 days)~\cite{brock1992simple} is fully invested when the 5-day average is
 above the 20-day average and in cash when it is below. For each algorithm,
 a \textbf{fixed-exposure} baseline targets its mean stock allocation on the training stocks during validation. Each day it estimates the allocation after each of the nine actions, ignoring fees and price changes for this calculation. It chooses the action closest to the target, preferring hold in a tie. The same execution prices and fees apply to all strategies, so realized exposure can differ from the target.
 
+\subsection{Experiment 4: A Redesigned Task}
+\label{subsec:exp4}
+Four results of Experiments~1 to~3 motivate Experiment~4, which addresses them together: the agents' returns tracked their exposure, the value-based agents traded often and paid for it, Q-learning lost ground with more training, and the sample left out failed firms.
+
+\paragraph{Data and stock groups.} Daily prices, volumes and returns from October 2004 to December 2025 come from CRSP~\cite{crsp2026} through WRDS. Prices are adjusted with CRSP total returns, which include dividends and, for a firm that leaves the exchange, its delisting return. The universe is the S\&P~500 on 2008-01-02, including members that were later acquired or delisted, so no survivorship filter is applied; a stock's episodes end on its last trading day. The market series is SPY from CRSP, and VIX closes come from CBOE. Beta measures how strongly a stock moves with the market~\cite{sharpe1963simplified}, so stocks with different betas respond differently to the same market move. We estimate each member's beta from weekly log returns against SPY over 2005 to 2007 (at least 104 weeks) and split the members at 0.8, a common practitioner cut-off below which a beta counts as low~\cite{marketgenius2026beta}. The \emph{low-beta} group has betas below 0.8; the \emph{high-beta} group has the rest, including stocks that move roughly one-for-one with the market. Within each group the members are shuffled (seed 42); the first 12 are training stocks and the next 6 are unseen. Training years start in 2008, so every fold includes the financial crisis.
+
+\paragraph{Environment.} The account, fee, order timing and 252-day episodes are those of Section~\ref{subsec:env}, with three changes. First, the agent chooses a target exposure of 0, 50 or 100\% of the portfolio in stock. The environment trades only when the target changes, rebalancing at the next open; otherwise the share drifts with the price. Second, the agent chooses once every five trading days and holds the target for the week, so a training episode has 51 decisions, and the reward of a decision is the sum of the daily rewards of its week. We fixed this interval in a development run before evaluating any test year: on the 2019 validation year of the 2020 fold, with an earlier set of 15 stocks, daily decisions traded 50 to 68 times a year, while weekly decisions traded 15 to 21 times and cut fees by about 60\%. Third, the daily reward is the portfolio's log return in excess of the stock's,
+\begin{equation}
+r_t = \ln\!\left(V_{t+1}/V_t\right) - \ln\!\left(P_{t+1}/P_t\right),
+\label{eq:excess}
+\end{equation}
+where $P_t$ is the stock's adjusted close. Holding 100\% earns zero, and the undiscounted rewards of an episode sum to the agent's log return minus the stock's. The observation has 28 features, scaled with training-row statistics, plus the current share in stock and the current target. The stock features are the last ten daily log returns and the 5-, 20- and 60-day momentum, each divided by the 60-day volatility; the 10-day mean return and its 10-day change; the 20-day volatility and its ratio to the 60-day volatility; the 60-day lag-one autocorrelation; the drawdown from the 60-day high; relative volume; the MA5/MA20 gap; and the share of 64-day return variance at periods of 16 days or longer. The market features are SPY's 5- and 20-day returns, the stock's 60-day correlation with SPY and its 60-day beta, and the log VIX level and its 20-day change.
+
+\paragraph{Agents and training.} Only DQN and PPO are trained. A table over 30 continuous inputs would be far too sparse, and Q-learning already lost 6.0 points in Experiment~2 when given twenty times the training. DQN uses $n$-step returns with $n=5$ decisions~\cite{sutton2018reinforcement}, so the reward of the following weeks reaches the decision that set the exposure. Its other settings, and PPO's, are those of Section~\ref{subsec:algos}. Each group has one shared model per algorithm, fold and seed, trained on its 12 stocks as in Section~\ref{subsec:training} for 1{,}000{,}000 decisions (about 19{,}600 episodes, or 1{,}600 per stock) with three seeds: 2 groups $\times$ 6 folds $\times$ 2 algorithms $\times$ 3 seeds $=$ 72 models, trained on a Spark cluster of eight AWS instances. An episode that ends at a delisting is terminal; one that ends with its 252-day window is truncated.
+
+\paragraph{Baselines and ensembles.} Buy-and-hold and the dual moving average decide daily, as in Section~\ref{subsec:baselines}. The fixed-exposure baseline is set per stock: at the first open of the test year it buys the share of that stock that the agent held on average in the validation year, and then holds without rebalancing. A seed ensemble averages the three seeds' targets at each decision and takes the nearest of the three levels; it has its own fixed-exposure baseline.
+
 % ---------------------------------------------------------------------
 \section{Experimental Setup}
 \label{sec:setup}
 \paragraph{Walk-forward folds.} For each test year $T = 2020, \dots, 2025$,
-models train on 2015 to $T-2$, the validation year is $T-1$, and the test
+models train on 2015 to $T-2$ (2008 to $T-2$ in Experiment~4), the validation year is $T-1$, and the test
 year is $T$. Each evaluation year starts from the last trading day of the
 previous year, so the first order fills at the year's first open. Unseen
 stocks enter only as evaluation episodes in validation and test years; they
@@ -194,14 +225,14 @@ evaluates the Experiment~2 models on the unseen stocks against the same
 baselines (RQ3). Two checks reuse Experiment~1: its trained models are
 re-evaluated at fees from 0 to 0.5\%, and it is repeated with four more state
 features (SPY's 20-day return, the VIX level, relative volume and the
-MA5/MA20 gap; two bins each for the tabular agents). Finally, we reproduce our preliminary experiment on AAPL, JPM, and XOM, including both weighted and equal-weight ensembles of Q-learning, SARSA, and DQN. The deterministic baselines match the original results exactly. Returns for the learned agents are within two percentage points of the original values.
+MA5/MA20 gap; two bins each for the tabular agents). Finally, we reproduce our preliminary experiment on AAPL, JPM, and XOM, including both weighted and equal-weight ensembles of Q-learning, SARSA, and DQN. The deterministic baselines match the original results exactly. Returns for the learned agents are within two percentage points of the original values. \emph{Experiment~4} (Section~\ref{subsec:exp4}) trains its 72 shared models and compares them, on the training and the unseen stocks of each beta group, with buy-and-hold, the dual moving average and their fixed-exposure baselines (RQ4). Its stocks, data source and years differ from those of Experiments~1 to~3, so comparisons across experiments are indicative only.
 
 \paragraph{Metrics and statistics.} Per stock-year we record the terminal
 return $R_T = (V_T - V_0)/V_0$, the Sharpe ratio of daily log returns (zero
 risk-free rate, annualized), the maximum drawdown, the annualized
 volatility, average stock exposure, the fees and the turnover. Learning
 curves and the standard deviation across seeds measure learning efficiency
-and stability. The five seeds repeat the same market, so they are averaged
+and stability. The seeds (five in Experiments~1 to~3, three in Experiment~4) repeat the same market, so they are averaged
 within each stock-year before any comparison. Stocks in the same year move
 together, so 95\% intervals come from a bootstrap that resamples whole test
 years; with six years they are wide. Paired comparisons use the same
@@ -293,6 +324,27 @@ At 2 million steps, shared DQN gains 7.5 points [+4.2, +11.7] over individual DQ
 \paragraph{RQ3: generalization.}
 On the ten unseen stocks, the 2-million-step DQN earns 9.1\% on average, 2.5 points below buy-and-hold [$-6.8$, $+0.7$]. All other models trail buy-and-hold with intervals excluding zero (Table~\ref{tab:rq23}, right). DQN leads its fixed-exposure baseline by 0.4 points [$-1.1$, $+2.1$]. No model shows a statistically reliable gain over that baseline. For each shared model, mean returns on seen and unseen stocks differ by at most 1.7 points. These averages describe two different sets of stocks and cannot establish equivalent performance.
 
+\begingroup
+\renewcommand{\arraystretch}{1.12}
+\input{tables/rq4}
+\endgroup
+
+\paragraph{RQ4: redesigned task.}
+Neither agent beats buy-and-hold on average in either group (Table~\ref{tab:rq4}). PPO comes closest. On the low-beta stocks it trails by 1.6 points on the training stocks and 0.3 on the unseen ones (its ensemble by 2.0 and 0.1), and none of PPO's intervals against buy-and-hold excludes zero. DQN trails by 3.0 to 13.1 points, with intervals excluding zero on the low-beta training stocks and the high-beta unseen stocks. The dual moving average trails by 5.3 to 8.4 points and loses with intervals excluding zero on both low-beta sets.
+
+Against the fixed-exposure baselines the two algorithms part ways (Figure~\ref{fig:rq4}). PPO leads its baseline on all four sets of stock-years: by 0.8 (low beta) and 0.6 points (high beta) on the training stocks, and by 1.9 and 5.8 points on the unseen stocks. Its ensemble leads by 0.3 to 7.6 points. DQN trails its baseline on all four sets, by 0.6 to 2.9 points, and its ensemble trails or ties. No interval against a fixed-exposure baseline excludes zero. PPO's larger high-beta leads also rest on few stock-years: it beats its baseline in 24 of 55 training and 7 of 19 unseen stock-years, so a few large gains drive the means. On low-beta stocks it wins about half (27 of 54 and 10 of 18).
+
+Exposure accounts for most of the shortfall against buy-and-hold. DQN holds 37 to 55\% of the portfolio in stock and PPO 52 to 67\%. Buy-and-hold earned 19.8\% (training stocks) and 18.9\% (unseen stocks) a year on the high-beta stocks, but only 4.2\% and 6.4\% on the low-beta ones. Holding part of the account in cash therefore cost far more in the high-beta group, where DQN and PPO trail buy-and-hold by 2.3 to 13.1 points, than in the low-beta group, where they trail by 0.3 to 6.4. The fixed-exposure baselines, which differ from buy-and-hold only in how much stock they hold, trail it by 2.2 to 10.6 points.
+
+Trading fell sharply. DQN now trades 15 to 16 times a year and PPO 22 to 25 times, against 84 to 133 for the value-based agents and 60 for PPO in Experiment~1. Because each change of target moves half of the account, PPO still pays \$167 to \$180 a year in fees, against \$4 to \$7 for the fixed-exposure baselines, and nevertheless leads them. The agents' largest losses within a year are smaller than buy-and-hold's (on high-beta training stocks, 27.4\% for PPO against 39.4\%), but their baselines lose less still (21.8\%), so the smaller drawdowns also come from holding less stock (Appendix~\ref{app:exp4}).
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.86\linewidth]{exp4_exposure}
+\caption{Mean test return versus mean stock exposure in Experiment~4, by beta group (rows) and for the training and unseen stocks (columns). Each arrow connects a fixed-exposure baseline (square) to its RL agent (circle); the triangle is the dual moving average. The dashed line connects cash and buy-and-hold. The vertical scales differ between the rows.}
+\label{fig:rq4}
+\end{figure}
+
 % ---------------------------------------------------------------------
 \section{Discussion and Limitations}
 \label{sec:discussion}
@@ -308,17 +360,19 @@ Adding four market indicators did not improve average returns for any of the fou
 
 The unseen-stock results illustrate why the benchmark matters. A 9.1\% return for shared DQN looks encouraging on its own. A simple rule targeting DQN's validation allocation earned nearly as much. The comparison leaves limited evidence that DQN learned when to change its holdings on unfamiliar stocks.
 
+Experiment~4 changes this picture only in part. Weekly decisions among three targets cut trading by more than half for PPO, and by more than four-fifths for DQN relative to the value-based agents of Experiment~1. PPO's leads over its fixed-exposure baseline are the first positive ones in this study. They appear in both beta groups and on stocks the model never saw, which fitting one set of stocks would not explain. With three seeds, six test years and 18 to 55 stock-years per set, however, none is reliable, and the high-beta leads rest on a few stock-years. DQN, even with $n$-step returns, still trails its baseline. The excess-return reward did not move the agents towards full exposure either: both keep about half of the account in stock. One possible explanation, which we did not test, is that the three targets differ little in expected reward relative to its noise, so the learned policy settles between them. Exposure, not timing, therefore still decides the comparison with buy-and-hold. In years when the stocks rose, a policy holding 50 to 67\% of the account gives up roughly the missing share of the stock's gain. Low-beta stocks rose less, so cash cost less, and PPO nearly matched buy-and-hold there with smaller drawdowns.
+
 \paragraph{Limitations.}
-The sample is restricted to companies with prices available today: delisted
+In Experiments~1 to~3 the sample is restricted to companies with prices available today: delisted
 or acquired members of 2015 had to be rejected, which flatters buy-and-hold
-and any strategy that stays invested~\cite{brown1992survivorship}. There are
+and any strategy that stays invested~\cite{brown1992survivorship}. Experiment~4 removes this filter but has limits of its own. It has three seeds and only 18 or 19 stock-years on each set of unseen stocks. The 0.8 beta cut-off is a convention that we did not vary, and betas drift towards one over time~\cite{blume1975betas}, so some stocks measured in 2005 to 2007 may belong to the other group by the test years. The four changes were made together, so their separate effects are unknown, and the decision interval was chosen on a validation year rather than tuned. There are
 only six test years, and stocks in the same year are correlated, so the
 effective sample is far smaller than the number of stock-years. Ensemble
 weights and fixed-exposure targets rest on a single validation year, which
 often behaves differently from the following test year. No algorithm was
 tuned, and equal environment steps do not mean the same amount of learning: DQN makes a 64-sample update every step and PPO runs ten passes over every rollout, while the
 tabular agents make one table update. The market model has no bid-ask spread
-or price impact. Half of the test stock-years rose by more than 10\% (62 of 120), and a fifth fell by as much (25), a mix that favors staying invested. The feature ablation covers
+or price impact. In Experiment~1, half of the test stock-years rose by more than 10\% (62 of 120), and a fifth fell by as much (25), a mix that favors staying invested. The feature ablation covers
 Experiment~1 only and ran on another machine: the tabular agents reproduce
 exactly there, but DQN and PPO do not, so their ablation differences also
 contain run-to-run variation. Finally, the code for the preliminary experiment was lost and had to be rebuilt from its description; its deterministic parts
@@ -339,8 +393,10 @@ We also examined whether training on multiple stocks improved performance. With 
 
 The models earned similar average returns on stocks they had seen during training and on new stocks. On the new stocks, we found no reliable evidence that changing how much they invested from day to day improved returns over a simple rule that aimed to keep a steady share invested (RQ3).
 
+Finally, we redesigned the task: CRSP data from 2008 that keep failed firms, separate models for low-beta and high-beta stocks, a weekly choice among holding none, half or all of the account in stock, and a reward measured against the stock itself. No model beat buy-and-hold on average. The models traded far less, and PPO earned more than a rule that held its validation-year share of stock in both groups and on new stocks, though not reliably. Both models kept about half of the account in cash, which cost more on high-beta stocks, whose prices rose faster (RQ4).
+
 \subsection{Practical and Theoretical Implications}
-A model can make money in a rising market simply by holding stock. To judge whether its decisions helped, investors can ask how much they would have earned by keeping a similar share invested and trading less. In our tests, that simple rule often saved enough in fees to make a substantial difference.
+A model can make money in a rising market simply by holding stock. To judge whether its decisions helped, investors can ask how much they would have earned by keeping a similar share invested and trading less. In our tests, that simple rule often saved enough in fees to make a substantial difference. Rewarding a model for beating the stock it trades did not by itself make the model hold more of that stock, so how much it holds can matter more than when it trades.
 
 For researchers, the key question is whether a model can use what it learned when conditions change. All four models improved on the years used for training. Only PPO showed a gain on the validation data. Comparing these results helps researchers assess whether improvements during training carry over to new data.
 
@@ -348,6 +404,8 @@ For researchers, the key question is whether a model can use what it learned whe
 Future studies could give the models company earnings reports, economic announcements or news available at the time of each decision. Would this information help them make better decisions in later years?
 
 \citet{wang2026benchmarking} found that updating models with fresh data helped some algorithms and hurt others. A follow-up study could compare monthly and yearly updates. It could also test whether changing the training settings or giving larger penalties for losses and trading costs leads to better decisions.
+
+Experiment~4 changed four things at once. Changing them one at a time, trying other beta cut-offs, and training more seeds would show which change produced PPO's small lead, and whether that lead holds.
 
 \appendix
 \renewcommand{\thesection}{\Alph{section}}
@@ -385,8 +443,14 @@ PPO & 22.37 & 25.50 & 8.22 \\
 \smallskip
 \noindent SARSA had the smallest average drop, but it also kept about 64\% of its money in cash (Table~\ref{tab:rq1}). Holding more cash can limit losses even when a model has no special ability to anticipate a price decline.
 
+\refstepcounter{section}\label{app:exp4}
+\section*{Appendix \thesection.\enspace Exposure, trading and drawdown in Experiment~4}
+Table~\ref{tab:exp4activity} gives the averages behind Figure~\ref{fig:rq4} and the trading figures of Section~\ref{sec:results}. Unlike the agents, the fixed-exposure baselines trade once, at the first open, and then let their share drift with the price.
+
+\input{tables/exp4_activity}
+
 \paragraph{Reproducibility.}
-The \href{https://github.com/TarynDeng/6650-Final}{\texttt{TarynDeng/6650-Final} GitHub repository} contains the code, stock list and results. Table~\ref{tab:risk} uses \href{https://github.com/TarynDeng/6650-Final/blob/main/results_ext/report/rq1_summary.csv}{\texttt{results\_ext/report/rq1\_summary.csv}}.
+The \href{https://github.com/TarynDeng/6650-Final}{\texttt{TarynDeng/6650-Final} GitHub repository} contains the code, stock list and results. Table~\ref{tab:risk} uses \href{https://github.com/TarynDeng/6650-Final/blob/main/results_ext/report/rq1_summary.csv}{\texttt{results\_ext/report/rq1\_summary.csv}}. The CRSP data of Experiment~4 are licensed through WRDS and are not in the repository; the code that downloads and processes them, and the group-level results behind Table~\ref{tab:rq4}, are.
 \bibliographystyle{plainnat}
 \bibliography{references}
 

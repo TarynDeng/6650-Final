@@ -91,15 +91,16 @@ class PPOAgent:
     name = "ppo"
 
     def __init__(self, standardizer: Standardizer, *, gamma: float,
-                 cfg: PPOConfig | None = None, seed: int | None = None):
+                 cfg: PPOConfig | None = None, seed: int | None = None, n_actions: int = N_ACTIONS):
         self.cfg = cfg or PPOConfig()
+        self.n_actions = n_actions
         self.standardizer = standardizer
         self.gamma = gamma
         self.epsilon = 0.0  # unused: PPO explores by sampling its policy
         self.rng = np.random.default_rng(seed)
         if seed is not None:
             torch.manual_seed(seed)
-        self.net = ActorCritic(standardizer.obs_dim, N_ACTIONS, self.cfg.hidden_sizes)
+        self.net = ActorCritic(standardizer.obs_dim, n_actions, self.cfg.hidden_sizes)
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=self.cfg.lr, eps=1e-5)
         self.rollout = _Rollout()
 
@@ -116,7 +117,7 @@ class PPOAgent:
         if not explore:
             return int(np.argmax(logits))
         p = np.exp(logits - logits.max())
-        return int(self.rng.choice(N_ACTIONS, p=p / p.sum()))
+        return int(self.rng.choice(self.n_actions, p=p / p.sum()))
 
     def update(self, obs, action, reward, next_obs, next_action, terminated,
                truncated: bool = False) -> None:

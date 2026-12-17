@@ -56,6 +56,19 @@ Known data issues, documented in `docs/extension.md`:
 - 18 drawn candidates had no Yahoo data (most were acquired or delisted): survivorship bias.
 - Danaher (DHR) shows a +61% day on 2016-07-05 that did not happen (Yahoo's adjustment for the Fortive spin-off). DHR is an unseen stock, and its 2016 prices are not used anywhere.
 
+## CRSP data from WRDS (`crsp/`, never committed)
+
+For the 2008-2025 extension, `experiments/fetch_wrds.py` downloads CRSP daily data for every stock that was in the S&P 500 on 2008-01-02, **including stocks that were later delisted** (CRSP keeps their prices and delisting returns, so the sample is free of survivorship bias), plus SPY and CBOE's public VIX history. Each team member who uses it runs it on their own computer with their own WRDS account:
+
+```bash
+pip install wrds
+python experiments/fetch_wrds.py --user YOUR_WRDS_USERNAME   # asks for your password and a Duo approval
+```
+
+It writes `members.csv.gz`, `names.csv.gz`, `daily.csv.gz`, `spy.csv.gz`, `vix.csv` and `manifest.json` to `data/crsp/`, which `.gitignore` excludes.
+
+WRDS terms apply to these files: do not commit or post them (this repository is public), share them only with people who have their own WRDS account, and do not upload them to AI tools such as ChatGPT or Claude ([WRDS policy](https://wrds-www.wharton.upenn.edu/pages/about/ai-policy-on-chatgpt-and-other-generative-ai-tools/)). The same goes for outputs that reproduce prices, such as daily portfolio paths of buy-and-hold; only aggregated results leave the computer.
+
 ## Changing the data
 
 Do not edit the CSV files by hand. To add a stock to `raw/`, let `src/data.py` download it (it fetches a ticker that is not committed yet on first use), commit the file and refresh the checksums:
